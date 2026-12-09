@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2d5a3c" />
+  <title>Plant Care Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>🌿 Plant Care</h1>
+      <p id="statusText" class="subtitle">Loading plants...</p>
+    </div>
+    <div class="header-actions">
+      <button id="winterToggleBtn" class="pill-btn" title="Toggle Winter Mode">❄️ Winter: OFF</button>
+      <button id="settingsBtn" class="icon-btn" title="GitHub Setup">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Setup Banner (shown until token is saved) -->
+  <section id="setupPanel" class="card setup-card hidden">
+    <h2>Connect Your GitHub Repo</h2>
+    <p class="small">Saved locally on this phone only. Never uploaded to GitHub.</p>
+    <label>GitHub Username
+      <input type="text" id="ghOwner" placeholder="e.g. your-username" />
+    </label>
+    <label>Repository Name
+      <input type="text" id="ghRepo" placeholder="e.g. my-plant-care" />
+    </label>
+    <label>Fine-Grained Personal Access Token
+      <input type="password" id="ghToken" placeholder="github_pat_..." />
+    </label>
+    <div class="btn-row">
+      <button id="saveConfigBtn" class="primary-btn">Save & Connect</button>
+      <button id="enablePushBtn" class="secondary-btn">🔔 Enable Notifications</button>
+    </div>
+  </section>
+
+  <!-- Filter Bar -->
+  <section class="controls">
+    <input type="search" id="searchInput" placeholder="Search plant or care notes..." />
+    <select id="roomFilter">
+      <option value="ALL">All Rooms</option>
+    </select>
+  </section>
+
+  <!-- Status Tabs -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="overdue">Overdue <span id="countOverdue" class="badge">0</span></button>
+    <button class="tab" data-tab="due">Needs Watering <span id="countDue" class="badge">0</span></button>
+    <button class="tab" data-tab="watered">Watered <span id="countWatered" class="badge">0</span></button>
+  </nav>
+
+  <!-- Plant List -->
+  <main id="plantList" class="plant-list"></main>
+
+  <!-- Floating Add Button -->
+  <button id="addPlantFab" class="fab">+ Add Plant</button>
+
+  <!-- Add / Edit Plant Modal -->
+  <div id="plantModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Plant</h2>
+        <button id="closeModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="plantForm">
+        <input type="hidden" id="plantId" />
+        <label>Plant Name *
+          <input type="text" id="plantName" required placeholder="e.g. Monstera Deliciosa" />
+        </label>
+        <div class="grid-2">
+          <label>Room / Location *
+            <input type="text" id="plantLocation" required placeholder="e.g. Living Room" />
+          </label>
+          <label>Water Every (Days) *
+            <input type="number" id="plantInterval" min="1" max="120" value="7" required />
+          </label>
+        </div>
+        <label>Light Requirements
+          <input type="text" id="plantLight" placeholder="e.g. Bright indirect light" />
+        </label>
+        <label>Last Watered Date
+          <input type="date" id="plantLastWatered" required />
+        </label>
+        <label>Care Instructions
+          <textarea id="plantCare" rows="2" placeholder="Soil type, humidity, feeding notes..."></textarea>
+        </label>
+        <label>Personal Notes / Quirks
+          <textarea id="plantNotes" rows="2" placeholder="e.g. Droops when thirsty, repotted Dec 2026"></textarea>
+        </label>
+
+        <fieldset class="pest-box">
+          <legend>
+            <label class="inline-check">
+              <input type="checkbox" id="pestActive" /> Active Pest Treatment Cycle
+            </label>
+          </legend>
+          <div id="pestFields" class="hidden">
+            <label>Treatment Name
+              <input type="text" id="pestName" placeholder="e.g. Neem oil spray" />
+            </label>
+            <div class="grid-2">
+              <label>Repeat Every (Days)
+                <input type="number" id="pestInterval" min="1" max="30" value="5" />
+              </label>
+              <label>Total Rounds
+                <input type="number" id="pestTotal" min="1" max="12" value="3" />
+              </label>
+            </div>
+            <label>Rounds Completed So Far
+              <input type="number" id="pestCompleted" min="0" max="12" value="0" />
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="btn-row">
+          <button type="submit" class="primary-btn">Save Plant</button>
+          <button type="button" id="deletePlantBtn" class="danger-btn hidden">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

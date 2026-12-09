@@ -13,5 +13,20 @@
       }
     }
   ],
-  "plants": []
+  "plants": [
+    {
+      "id": "plant-1796817057831",
+      "name": "Monstera deliciosa",
+      "location": "Bedroom",
+      "light": "Bright indirect light",
+      "watering_interval_days": 10,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-19",
+      "care_info": "Chunky well draining\nMoss pole\nDust regularly\nFertilize monthly spring and summer",
+      "notes": "",
+      "pest_treatment": {
+        "active": false
+      }
+    }
+  ]
 }

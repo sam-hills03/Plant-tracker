@@ -7,6 +7,7 @@ let db = {
 };
 let fileSha = null;
 let currentTab = "overdue";
+let activeDetailId = null;
 
 // --- Date & Season Helpers ---
 function todayStr() {
@@ -15,13 +16,11 @@ function todayStr() {
   return d.toISOString().split("T")[0];
 }
 
-// Growing season = March (3) through September (9)
 function isGrowingSeason(dateStr = todayStr()) {
   const month = parseInt(dateStr.split("-")[1], 10);
   return month >= 3 && month <= 9;
 }
 
-// Next March 1st if currently in Oct-Feb
 function nextSpringDate(dateStr = todayStr()) {
   const [y, m] = dateStr.split("-").map(Number);
   const targetYear = m >= 10 ? y + 1 : y;
@@ -41,7 +40,7 @@ function diffDays(fromStr, toStr) {
   return Math.round((b - a) / 86400000);
 }
 
-// --- GitHub Storage Helpers ---
+// --- GitHub Storage & Image Helpers ---
 function getConfig() {
   return {
     owner: localStorage.getItem("gh_owner") || "",
@@ -50,8 +49,85 @@ function getConfig() {
   };
 }
 
+function photoUrl(path) {
+  if (!path) return "";
+  if (path.startsWith("http") || path.startsWith("data:")) return path;
+  const { owner, repo } = getConfig();
+  return `https://raw.githubusercontent.com/${owner}/${repo}/main/${path}`;
+}
+
 function setStatus(msg) {
   document.getElementById("statusText").textContent = msg;
+}
+
+// Resize & compress image on phone before uploading (~90 KB JPEG)
+function compressImage(file, maxWidth = 900, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(dataUrl.split(",")[1]); // raw base64
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadPhotoToGitHub(file, plantId) {
+  const { owner, repo, token } = getConfig();
+  setStatus("Compressing & uploading photo...");
+  const base64Content = await compressImage(file);
+  const path = `photos/${plantId}-${Date.now()}.jpg`;
+
+  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: `Add photo ${path}`,
+      content: base64Content
+    })
+  });
+
+  if (!res.ok) throw new Error("Photo upload failed");
+  return path;
+}
+
+async function deletePhotoFromGitHub(path) {
+  if (!path || path.startsWith("http")) return;
+  const { owner, repo, token } = getConfig();
+  try {
+    const metaRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }
+    });
+    if (!metaRes.ok) return;
+    const meta = await metaRes.json();
+    await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: `Delete ${path}`, sha: meta.sha })
+    });
+  } catch (e) {
+    console.warn("Could not delete remote image:", e);
+  }
 }
 
 async function loadPlants() {
@@ -81,6 +157,7 @@ async function loadPlants() {
 
     setStatus(`Synced • ${db.plants.length} plant${db.plants.length === 1 ? "" : "s"}`);
     render();
+    if (activeDetailId) openDetailModal(activeDetailId);
   } catch (err) {
     console.error(err);
     setStatus("Sync failed — check ⚙️ settings");
@@ -117,6 +194,9 @@ async function savePlants(commitMessage = "Update plant care") {
   fileSha = result.content.sha;
   setStatus(`Saved • ${db.plants.length} plant${db.plants.length === 1 ? "" : "s"}`);
   render();
+  if (activeDetailId && !document.getElementById("detailModal").classList.contains("hidden")) {
+    openDetailModal(activeDetailId);
+  }
 }
 
 // --- Core Care Actions ---
@@ -149,7 +229,6 @@ async function markFertilized(id) {
   const today = todayStr();
   plant.fertilizer.last_fed = today;
   const rawNext = addDays(today, plant.fertilizer.interval_days);
-  // If next calculated date falls in Oct-Feb and not year-round, roll forward to March 1
   plant.fertilizer.next_due = (!plant.fertilizer.year_round && !isGrowingSeason(rawNext))
     ? nextSpringDate(rawNext)
     : rawNext;
@@ -171,7 +250,7 @@ async function completePestRound(id) {
   await savePlants(`Pest treatment logged for ${plant.name}`);
 }
 
-// --- Rendering ---
+// --- Compact List Rendering ---
 function render() {
   const today = todayStr();
   const inSeason = isGrowingSeason(today);
@@ -191,7 +270,7 @@ function render() {
   const matching = db.plants.filter(p => {
     if (room !== "ALL" && p.location !== room) return false;
     if (search) {
-      const hay = `${p.name} ${p.location} ${p.light} ${p.care_info} ${p.notes} ${p.fertilizer?.type || ""}`.toLowerCase();
+      const hay = `${p.name} ${p.location} ${p.light} ${p.care_info} ${p.notes}`.toLowerCase();
       if (!hay.includes(search)) return false;
     }
     return true;
@@ -234,81 +313,36 @@ function render() {
       dueLabel = "Water today";
       dueClass = "due-today";
     } else {
-      dueLabel = `In ${delta} day${delta === 1 ? "" : "s"}`;
+      dueLabel = `In ${delta}d`;
     }
 
-    // Fertilizer Banner (Spring & Summer automatic unless year_round is checked)
-    let fertHtml = "";
-    if (p.fertilizer && p.fertilizer.active) {
-      const f = p.fertilizer;
-      const pausedOffSeason = !f.year_round && !inSeason;
-      if (pausedOffSeason) {
-        fertHtml = `
-          <div class="fert-banner" style="opacity:0.78;">
-            <div>
-              <strong>🧪 Fertilizer:</strong> Paused until March (Spring/Summer only)<br/>
-              <span>Every ${f.interval_days}d${f.type ? ` • ${f.type}` : ""}</span>
-            </div>
-          </div>
-        `;
-      } else {
-        const effectiveNext = (!f.year_round && !isGrowingSeason(f.next_due))
-          ? nextSpringDate(f.next_due)
-          : f.next_due;
-        const fDelta = diffDays(today, effectiveNext);
-        const fStatus = fDelta < 0 ? `${Math.abs(fDelta)}d overdue` : fDelta === 0 ? "Due today" : `In ${fDelta}d`;
-        fertHtml = `
-          <div class="fert-banner">
-            <div>
-              <strong>🧪 Feed (${fStatus})</strong>${f.type ? `: ${f.type}` : ""}<br/>
-              <span>Every ${f.interval_days}d${f.year_round ? " (Year-round)" : " (Mar–Sep)"} • Last: ${f.last_fed}</span>
-            </div>
-            <button class="fert-btn" onclick="markFertilized('${p.id}')">Fed</button>
-          </div>
-        `;
-      }
-    }
+    const thumbHtml = p.cover_photo
+      ? `<img class="thumb" src="${photoUrl(p.cover_photo)}" alt="${p.name}" />`
+      : `<div class="thumb">🌿</div>`;
 
-    // Pest Banner
-    let pestHtml = "";
-    if (p.pest_treatment && p.pest_treatment.active) {
-      const pt = p.pest_treatment;
-      const pDelta = diffDays(today, pt.next_due);
-      const pStatus = pDelta < 0 ? `${Math.abs(pDelta)}d overdue` : pDelta === 0 ? "Due today" : `Due in ${pDelta}d`;
-      pestHtml = `
-        <div class="pest-banner">
-          <div>
-            <strong>🪲 ${pt.treatment_name}</strong> (Round ${pt.rounds_completed + 1}/${pt.rounds_total})<br/>
-            <span>Next treatment: ${pStatus} (${pt.next_due})</span>
-          </div>
-          <button class="small-btn" onclick="completePestRound('${p.id}')">Done Round</button>
-        </div>
-      `;
-    }
+    const fertDue = p.fertilizer?.active && (p.fertilizer.year_round || inSeason) && p.fertilizer.next_due <= today;
+    const pestDue = p.pest_treatment?.active && p.pest_treatment.next_due <= today;
+    const galleryCount = (p.gallery || []).length;
 
     return `
       <article class="card">
-        <div class="plant-header">
-          <div>
+        <div class="compact-row" onclick="openDetailModal('${p.id}')">
+          ${thumbHtml}
+          <div class="compact-main">
             <div class="plant-title">${p.name}</div>
-            <span class="room-tag">📍 ${p.location}</span>
+            <div class="sub-tags">
+              <span class="room-tag">📍 ${p.location}</span>
+              ${fertDue ? `<span class="mini-pill" style="background:#eafaf1;color:#1e8449;">🧪 Feed due</span>` : ""}
+              ${pestDue ? `<span class="mini-pill" style="background:#f5eef8;color:#7d3c98;">🪲 Pest due</span>` : ""}
+              ${galleryCount > 0 ? `<span class="mini-pill">📸 ${galleryCount}</span>` : ""}
+            </div>
           </div>
           <span class="due-pill ${dueClass}">${dueLabel}</span>
         </div>
 
-        <div class="meta-grid">
-          <div><strong>☀️ Light:</strong> ${p.light || "Not set"}</div>
-          <div><strong>💧 Schedule:</strong> Every ${effectiveInterval(p.watering_interval_days)}d (Last: ${p.last_watered})</div>
-          ${p.care_info ? `<div><strong>🌱 Care:</strong> ${p.care_info}</div>` : ""}
-          ${p.notes ? `<div><strong>📝 Notes:</strong> ${p.notes}</div>` : ""}
-        </div>
-
-        ${fertHtml}
-        ${pestHtml}
-
-        <div class="card-actions">
+        <div class="compact-actions">
           <button class="primary-btn" onclick="markWatered('${p.id}')">💧 Watered</button>
-          ${delta <= 0 ? `<button class="secondary-btn" onclick="snoozeDamp('${p.id}')">Still Damp (+2d)</button>` : ""}
+          ${delta <= 0 ? `<button class="secondary-btn" onclick="snoozeDamp('${p.id}')">Damp +2d</button>` : ""}
           <button class="secondary-btn" onclick="openEditModal('${p.id}')">Edit</button>
         </div>
       </article>
@@ -316,7 +350,143 @@ function render() {
   }).join("");
 }
 
-// --- Modal & Form Handling ---
+// --- Detail Modal & Growth Gallery ---
+function openDetailModal(id) {
+  const p = db.plants.find(x => x.id === id);
+  if (!p) return;
+  activeDetailId = id;
+
+  const today = todayStr();
+  const inSeason = isGrowingSeason(today);
+  const delta = diffDays(today, p.next_water_due);
+
+  document.getElementById("detailName").textContent = p.name;
+  document.getElementById("detailRoom").textContent = `📍 ${p.location}`;
+
+  const heroWrap = document.getElementById("detailHeroWrap");
+  const heroImg = document.getElementById("detailHeroImg");
+  if (p.cover_photo) {
+    heroImg.src = photoUrl(p.cover_photo);
+    heroWrap.classList.remove("hidden");
+  } else {
+    heroWrap.classList.add("hidden");
+  }
+
+  const statusText = delta < 0
+    ? `${Math.abs(delta)} day(s) overdue (due ${p.next_water_due})`
+    : delta === 0
+    ? "Due today"
+    : `Due in ${delta} day(s) (${p.next_water_due})`;
+
+  document.getElementById("detailInfo").innerHTML = `
+    <div><strong>💧 Watering:</strong> ${statusText} • Every ${effectiveInterval(p.watering_interval_days)}d (Last: ${p.last_watered})</div>
+    <div><strong>☀️ Light:</strong> ${p.light || "Not set"}</div>
+    ${p.care_info ? `<div><strong>🌱 Care:</strong> ${p.care_info}</div>` : ""}
+    ${p.notes ? `<div><strong>📝 Notes:</strong> ${p.notes}</div>` : ""}
+  `;
+
+  // Banners (Fertilizer & Pest)
+  let bannersHtml = "";
+  if (p.fertilizer && p.fertilizer.active) {
+    const f = p.fertilizer;
+    if (!f.year_round && !inSeason) {
+      bannersHtml += `
+        <div class="fert-banner" style="opacity:0.78;">
+          <div><strong>🧪 Fertilizer:</strong> Paused until March (Spring/Summer only)<br/><span>Every ${f.interval_days}d${f.type ? ` • ${f.type}` : ""}</span></div>
+        </div>`;
+    } else {
+      const fDelta = diffDays(today, f.next_due);
+      const fStatus = fDelta < 0 ? `${Math.abs(fDelta)}d overdue` : fDelta === 0 ? "Due today" : `In ${fDelta}d`;
+      bannersHtml += `
+        <div class="fert-banner">
+          <div><strong>🧪 Feed (${fStatus})</strong>${f.type ? `: ${f.type}` : ""}<br/><span>Every ${f.interval_days}d • Last: ${f.last_fed}</span></div>
+          <button class="fert-btn" onclick="markFertilized('${p.id}')">Fed</button>
+        </div>`;
+    }
+  }
+
+  if (p.pest_treatment && p.pest_treatment.active) {
+    const pt = p.pest_treatment;
+    const pDelta = diffDays(today, pt.next_due);
+    const pStatus = pDelta < 0 ? `${Math.abs(pDelta)}d overdue` : pDelta === 0 ? "Due today" : `Due in ${pDelta}d`;
+    bannersHtml += `
+      <div class="pest-banner">
+        <div><strong>🪲 ${pt.treatment_name}</strong> (Round ${pt.rounds_completed + 1}/${pt.rounds_total})<br/><span>Next: ${pStatus} (${pt.next_due})</span></div>
+        <button class="small-btn" onclick="completePestRound('${p.id}')">Done Round</button>
+      </div>`;
+  }
+  document.getElementById("detailBanners").innerHTML = bannersHtml;
+
+  // Growth Gallery
+  const gallery = p.gallery || [];
+  const strip = document.getElementById("galleryStrip");
+  if (gallery.length === 0) {
+    strip.innerHTML = `<p class="small">No growth photos yet. Tap <strong>+ Add Photo</strong> to start a timeline!</p>`;
+  } else {
+    strip.innerHTML = [...gallery].reverse().map((item, revIdx) => {
+      const realIdx = gallery.length - 1 - revIdx;
+      const isCover = p.cover_photo === item.path;
+      return `
+        <div class="gallery-item">
+          <img src="${photoUrl(item.path)}" alt="Growth ${item.date}" />
+          <div class="gallery-meta">
+            <div class="gallery-date">${item.date} ${isCover ? "⭐" : ""}</div>
+            ${item.caption ? `<div class="gallery-cap">${item.caption}</div>` : ""}
+            <div class="gallery-btns">
+              ${!isCover ? `<button class="cover-chip" onclick="setCoverPhoto('${p.id}', ${realIdx})">Set Cover</button>` : ""}
+              <button class="del-chip" onclick="deleteGalleryPhoto('${p.id}', ${realIdx})">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("detailSnoozeBtn").classList.toggle("hidden", delta > 0);
+  document.getElementById("detailModal").classList.remove("hidden");
+}
+
+document.getElementById("growthFileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file || !activeDetailId) return;
+  const plant = db.plants.find(p => p.id === activeDetailId);
+  if (!plant) return;
+
+  try {
+    const path = await uploadPhotoToGitHub(file, plant.id);
+    if (!plant.gallery) plant.gallery = [];
+    const caption = document.getElementById("growthCaptionInput").value.trim();
+    plant.gallery.push({ date: todayStr(), path, caption });
+    if (!plant.cover_photo) plant.cover_photo = path;
+    document.getElementById("growthCaptionInput").value = "";
+    e.target.value = "";
+    await savePlants(`Add growth photo for ${plant.name}`);
+  } catch (err) {
+    alert("Could not upload photo. Check your connection.");
+    setStatus("Upload failed");
+  }
+});
+
+async function setCoverPhoto(plantId, idx) {
+  const plant = db.plants.find(p => p.id === plantId);
+  if (!plant || !plant.gallery?.[idx]) return;
+  plant.cover_photo = plant.gallery[idx].path;
+  await savePlants(`Update cover photo for ${plant.name}`);
+}
+
+async function deleteGalleryPhoto(plantId, idx) {
+  const plant = db.plants.find(p => p.id === plantId);
+  if (!plant || !plant.gallery?.[idx]) return;
+  if (!confirm("Delete this photo?")) return;
+  const [removed] = plant.gallery.splice(idx, 1);
+  if (plant.cover_photo === removed.path) {
+    plant.cover_photo = plant.gallery.length > 0 ? plant.gallery[plant.gallery.length - 1].path : "";
+  }
+  await deletePhotoFromGitHub(removed.path);
+  await savePlants(`Delete photo for ${plant.name}`);
+}
+
+// --- Add / Edit Modal & Form Handling ---
 function openAddModal() {
   document.getElementById("modalTitle").textContent = "Add New Plant";
   document.getElementById("plantForm").reset();
@@ -333,7 +503,9 @@ function openAddModal() {
 function openEditModal(id) {
   const p = db.plants.find(x => x.id === id);
   if (!p) return;
+  document.getElementById("detailModal").classList.add("hidden");
   document.getElementById("modalTitle").textContent = "Edit Plant";
+  document.getElementById("plantForm").reset();
   document.getElementById("plantId").value = p.id;
   document.getElementById("plantName").value = p.name;
   document.getElementById("plantLocation").value = p.location;
@@ -367,73 +539,102 @@ function openEditModal(id) {
 
 document.getElementById("plantForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const existingId = document.getElementById("plantId").value;
-  const interval = parseInt(document.getElementById("plantInterval").value, 10);
-  const lastWatered = document.getElementById("plantLastWatered").value;
+  const saveBtn = document.getElementById("savePlantSubmitBtn");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Saving...";
 
-  const fertActive = document.getElementById("fertActive").checked;
-  let fertObj = { active: false };
-  if (fertActive) {
-    const fInterval = parseInt(document.getElementById("fertInterval").value, 10) || 28;
-    const fLast = document.getElementById("fertLastFed").value || todayStr();
-    const yearRound = document.getElementById("fertYearRound").checked;
-    const rawNext = addDays(fLast, fInterval);
-    fertObj = {
-      active: true,
-      interval_days: fInterval,
-      last_fed: fLast,
-      next_due: (!yearRound && !isGrowingSeason(rawNext)) ? nextSpringDate(rawNext) : rawNext,
-      type: document.getElementById("fertType").value.trim(),
-      year_round: yearRound
-    };
-  }
-
-  const pestActive = document.getElementById("pestActive").checked;
-  let pestObj = { active: false };
-  if (pestActive) {
-    const pInterval = parseInt(document.getElementById("pestInterval").value, 10) || 5;
+  try {
+    const existingId = document.getElementById("plantId").value;
     const existingPlant = db.plants.find(x => x.id === existingId);
-    const existingNextDue = existingPlant?.pest_treatment?.active ? existingPlant.pest_treatment.next_due : null;
-    pestObj = {
-      active: true,
-      treatment_name: document.getElementById("pestName").value.trim() || "Pest treatment",
-      interval_days: pInterval,
-      rounds_total: parseInt(document.getElementById("pestTotal").value, 10) || 3,
-      rounds_completed: parseInt(document.getElementById("pestCompleted").value, 10) || 0,
-      next_due: existingNextDue || addDays(todayStr(), pInterval)
+    const plantId = existingId || "plant-" + Date.now();
+    const interval = parseInt(document.getElementById("plantInterval").value, 10);
+    const lastWatered = document.getElementById("plantLastWatered").value;
+
+    let coverPhoto = existingPlant?.cover_photo || "";
+    let gallery = existingPlant?.gallery ? [...existingPlant.gallery] : [];
+
+    const coverFile = document.getElementById("plantCoverInput").files[0];
+    if (coverFile) {
+      const uploadedPath = await uploadPhotoToGitHub(coverFile, plantId);
+      coverPhoto = uploadedPath;
+      gallery.push({ date: todayStr(), path: uploadedPath, caption: "Cover photo" });
+    }
+
+    const fertActive = document.getElementById("fertActive").checked;
+    let fertObj = { active: false };
+    if (fertActive) {
+      const fInterval = parseInt(document.getElementById("fertInterval").value, 10) || 28;
+      const fLast = document.getElementById("fertLastFed").value || todayStr();
+      const yearRound = document.getElementById("fertYearRound").checked;
+      const rawNext = addDays(fLast, fInterval);
+      fertObj = {
+        active: true,
+        interval_days: fInterval,
+        last_fed: fLast,
+        next_due: (!yearRound && !isGrowingSeason(rawNext)) ? nextSpringDate(rawNext) : rawNext,
+        type: document.getElementById("fertType").value.trim(),
+        year_round: yearRound
+      };
+    }
+
+    const pestActive = document.getElementById("pestActive").checked;
+    let pestObj = { active: false };
+    if (pestActive) {
+      const pInterval = parseInt(document.getElementById("pestInterval").value, 10) || 5;
+      const existingNextDue = existingPlant?.pest_treatment?.active ? existingPlant.pest_treatment.next_due : null;
+      pestObj = {
+        active: true,
+        treatment_name: document.getElementById("pestName").value.trim() || "Pest treatment",
+        interval_days: pInterval,
+        rounds_total: parseInt(document.getElementById("pestTotal").value, 10) || 3,
+        rounds_completed: parseInt(document.getElementById("pestCompleted").value, 10) || 0,
+        next_due: existingNextDue || addDays(todayStr(), pInterval)
+      };
+    }
+
+    const plantData = {
+      id: plantId,
+      name: document.getElementById("plantName").value.trim(),
+      location: document.getElementById("plantLocation").value.trim(),
+      light: document.getElementById("plantLight").value.trim(),
+      watering_interval_days: interval,
+      last_watered: lastWatered,
+      next_water_due: addDays(lastWatered, effectiveInterval(interval)),
+      care_info: document.getElementById("plantCare").value.trim(),
+      notes: document.getElementById("plantNotes").value.trim(),
+      cover_photo: coverPhoto,
+      gallery: gallery,
+      fertilizer: fertObj,
+      pest_treatment: pestObj
     };
+
+    if (existingId) {
+      const idx = db.plants.findIndex(x => x.id === existingId);
+      db.plants[idx] = plantData;
+    } else {
+      db.plants.push(plantData);
+    }
+
+    document.getElementById("plantModal").classList.add("hidden");
+    await savePlants(existingId ? `Updated ${plantData.name}` : `Added ${plantData.name}`);
+  } catch (err) {
+    alert("Error saving plant: " + err.message);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Save Plant";
   }
-
-  const plantData = {
-    id: existingId || "plant-" + Date.now(),
-    name: document.getElementById("plantName").value.trim(),
-    location: document.getElementById("plantLocation").value.trim(),
-    light: document.getElementById("plantLight").value.trim(),
-    watering_interval_days: interval,
-    last_watered: lastWatered,
-    next_water_due: addDays(lastWatered, effectiveInterval(interval)),
-    care_info: document.getElementById("plantCare").value.trim(),
-    notes: document.getElementById("plantNotes").value.trim(),
-    fertilizer: fertObj,
-    pest_treatment: pestObj
-  };
-
-  if (existingId) {
-    const idx = db.plants.findIndex(x => x.id === existingId);
-    db.plants[idx] = plantData;
-  } else {
-    db.plants.push(plantData);
-  }
-
-  document.getElementById("plantModal").classList.add("hidden");
-  await savePlants(existingId ? `Updated ${plantData.name}` : `Added ${plantData.name}`);
 });
 
 document.getElementById("deletePlantBtn").addEventListener("click", async () => {
   const id = document.getElementById("plantId").value;
   const p = db.plants.find(x => x.id === id);
-  if (!p || !confirm(`Remove ${p.name}?`)) return;
+  if (!p || !confirm(`Remove ${p.name} and its photos?`)) return;
+
+  for (const item of (p.gallery || [])) {
+    await deletePhotoFromGitHub(item.path);
+  }
   db.plants = db.plants.filter(x => x.id !== id);
+  activeDetailId = null;
   document.getElementById("plantModal").classList.add("hidden");
   await savePlants(`Removed ${p.name}`);
 });
@@ -451,9 +652,24 @@ document.querySelectorAll(".tab").forEach(btn => {
 document.getElementById("searchInput").addEventListener("input", render);
 document.getElementById("roomFilter").addEventListener("change", render);
 document.getElementById("addPlantFab").addEventListener("click", openAddModal);
+
 document.getElementById("closeModalBtn").addEventListener("click", () => {
   document.getElementById("plantModal").classList.add("hidden");
 });
+document.getElementById("closeDetailBtn").addEventListener("click", () => {
+  activeDetailId = null;
+  document.getElementById("detailModal").classList.add("hidden");
+});
+document.getElementById("detailEditBtn").addEventListener("click", () => {
+  if (activeDetailId) openEditModal(activeDetailId);
+});
+document.getElementById("detailWaterBtn").addEventListener("click", () => {
+  if (activeDetailId) markWatered(activeDetailId);
+});
+document.getElementById("detailSnoozeBtn").addEventListener("click", () => {
+  if (activeDetailId) snoozeDamp(activeDetailId);
+});
+
 document.getElementById("fertActive").addEventListener("change", (e) => {
   document.getElementById("fertFields").classList.toggle("hidden", !e.target.checked);
 });

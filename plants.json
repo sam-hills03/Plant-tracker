@@ -67,6 +67,16 @@
       "next_water_due": "2026-12-31",
       "care_info": "Rain water ideally",
       "notes": "",
+      "cover_photo": "",
+      "gallery": [],
+      "fertilizer": {
+        "active": true,
+        "interval_days": 60,
+        "last_fed": "2026-12-09",
+        "next_due": "2027-03-01",
+        "type": "",
+        "year_round": false
+      },
       "pest_treatment": {
         "active": false
       }

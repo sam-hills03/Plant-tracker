@@ -79,8 +79,14 @@
       "next_water_due": "2026-12-31",
       "care_info": "Rain water ideally",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796817927456-1796823014146.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796817927456-1796823014146.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 60,

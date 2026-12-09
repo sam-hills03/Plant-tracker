@@ -89,8 +89,18 @@
       "watering_interval_days": 7,
       "last_watered": "2026-12-09",
       "next_water_due": "2026-12-19",
-      "care_info": "Ideally higher humidity\n2-4 week fertilizer in spring and summer",
+      "care_info": "Ideally higher humidity",
       "notes": "",
+      "cover_photo": "",
+      "gallery": [],
+      "fertilizer": {
+        "active": true,
+        "interval_days": 28,
+        "last_fed": "2026-12-09",
+        "next_due": "2027-03-01",
+        "type": "",
+        "year_round": false
+      },
       "pest_treatment": {
         "active": false
       }

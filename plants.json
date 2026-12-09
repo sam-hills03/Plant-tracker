@@ -360,6 +360,30 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796820868773",
+      "name": "Anthurium No ID",
+      "location": "Bedroom",
+      "light": "Bright indirect light",
+      "watering_interval_days": 7,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-19",
+      "care_info": "",
+      "notes": "",
+      "cover_photo": "",
+      "gallery": [],
+      "fertilizer": {
+        "active": true,
+        "interval_days": 18,
+        "last_fed": "2026-12-09",
+        "next_due": "2027-03-01",
+        "type": "Quarter strength",
+        "year_round": false
+      },
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

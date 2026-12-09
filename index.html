@@ -15,12 +15,12 @@
       <p id="statusText" class="subtitle">Loading plants...</p>
     </div>
     <div class="header-actions">
-      <button id="winterToggleBtn" class="pill-btn" title="Toggle Winter Mode">❄️ Winter: OFF</button>
+      <button id="winterToggleBtn" class="pill-btn" title="Toggle Winter Watering Stretch">❄️ Winter: OFF</button>
       <button id="settingsBtn" class="icon-btn" title="GitHub Setup">⚙️</button>
     </div>
   </header>
 
-  <!-- Setup Banner (shown until token is saved) -->
+  <!-- Setup Banner -->
   <section id="setupPanel" class="card setup-card hidden">
     <h2>Connect Your GitHub Repo</h2>
     <p class="small">Saved locally on this phone only. Never uploaded to GitHub.</p>
@@ -110,6 +110,9 @@
             </div>
             <label>Fertilizer Type / Mix
               <input type="text" id="fertType" placeholder="e.g. Half-strength balanced liquid feed" />
+            </label>
+            <label class="inline-check" style="margin-top:4px;">
+              <input type="checkbox" id="fertYearRound" /> Feed year-round (default is Spring & Summer only)
             </label>
           </div>
         </fieldset>

@@ -432,8 +432,14 @@
       "next_water_due": "2026-12-19",
       "care_info": "Prune unvarigated sections to prevent revertions",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796820733259-1796822143150.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796820733259-1796822143150.jpg",
+          "caption": ""
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 28,

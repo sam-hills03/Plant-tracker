@@ -256,3 +256,26 @@ input[type="text"], input[type="password"], input[type="number"], input[type="da
 .btn-row { display: flex; gap: 8px; margin-top: 8px; }
 .hidden { display: none !important; }
 .empty-state { text-align: center; color: var(--muted); padding: 36px 16px; font-size: 0.92rem; }
+.fert-banner {
+  margin-top: 8px;
+  background: #eafaf1;
+  border: 1px solid #a9dfbf;
+  color: #1e8449;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 0.83rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.fert-btn {
+  background: #1e8449;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}

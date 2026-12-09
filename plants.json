@@ -27,6 +27,20 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796817833304",
+      "name": "Alocasia dragon scale",
+      "location": "Living room",
+      "light": "Bright indirect light",
+      "watering_interval_days": 3,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-13",
+      "care_info": "High humidity ideally\nChunky mix\nMay drop leaves in winter",
+      "notes": "",
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

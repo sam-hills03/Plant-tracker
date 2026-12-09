@@ -774,8 +774,14 @@
       "next_water_due": "2026-12-19",
       "care_info": "",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796824434782-1796831190365.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796824434782-1796831190365.jpg",
+          "caption": ""
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 28,

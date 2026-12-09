@@ -83,6 +83,20 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796818072199",
+      "name": "Spider plant",
+      "location": "Living room",
+      "light": "Medium to bright indirect",
+      "watering_interval_days": 7,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-19",
+      "care_info": "Fertilize monthly",
+      "notes": "",
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

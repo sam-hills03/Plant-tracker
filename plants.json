@@ -111,6 +111,20 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796818177512",
+      "name": "Prayer plant",
+      "location": "Bedroom",
+      "light": "Medium to bright indirect",
+      "watering_interval_days": 6,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-17",
+      "care_info": "Weak fertilizer 2-4 weeks spring summer",
+      "notes": "",
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

@@ -14,13 +14,13 @@ webpush.setVapidDetails("mailto:plantcare@example.com", publicKey, privateKey);
 const db = JSON.parse(fs.readFileSync("plants.json", "utf8"));
 const subs = db.subscriptions || [];
 const plants = db.plants || [];
+const isWinter = !!(db.settings && db.settings.winter_mode);
 
 if (subs.length === 0) {
   console.log("No push subscriptions registered yet. Exiting.");
   process.exit(0);
 }
 
-// Today's date in Europe/London timezone (YYYY-MM-DD)
 const today = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/London",
   year: "numeric",
@@ -30,6 +30,7 @@ const today = new Intl.DateTimeFormat("en-CA", {
 
 const overdue = [];
 const dueToday = [];
+const fertDue = [];
 const pestDue = [];
 
 for (const p of plants) {
@@ -39,12 +40,16 @@ for (const p of plants) {
     dueToday.push(p.name);
   }
 
+  if (!isWinter && p.fertilizer && p.fertilizer.active && p.fertilizer.next_due <= today) {
+    fertDue.push(p.name);
+  }
+
   if (p.pest_treatment && p.pest_treatment.active && p.pest_treatment.next_due <= today) {
     pestDue.push(`${p.name} (${p.pest_treatment.treatment_name})`);
   }
 }
 
-if (overdue.length === 0 && dueToday.length === 0 && pestDue.length === 0) {
+if (overdue.length === 0 && dueToday.length === 0 && fertDue.length === 0 && pestDue.length === 0) {
   console.log(`All caught up for ${today}! No notification sent.`);
   process.exit(0);
 }
@@ -52,6 +57,7 @@ if (overdue.length === 0 && dueToday.length === 0 && pestDue.length === 0) {
 const lines = [];
 if (overdue.length > 0) lines.push(`🚨 Overdue (${overdue.length}): ${overdue.join(", ")}`);
 if (dueToday.length > 0) lines.push(`💧 Water today (${dueToday.length}): ${dueToday.join(", ")}`);
+if (fertDue.length > 0) lines.push(`🧪 Feed due (${fertDue.length}): ${fertDue.join(", ")}`);
 if (pestDue.length > 0) lines.push(`🪲 Pest treatment (${pestDue.length}): ${pestDue.join(", ")}`);
 
 const payload = JSON.stringify({
@@ -69,7 +75,6 @@ const payload = JSON.stringify({
       console.log("Sent notification to:", sub.endpoint.slice(0, 45) + "...");
       validSubs.push(sub);
     } catch (err) {
-      // 404 or 410 means the browser subscription expired and can be cleaned up
       if (err.statusCode === 404 || err.statusCode === 410) {
         console.log("Removing expired subscription.");
         changed = true;

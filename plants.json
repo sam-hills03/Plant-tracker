@@ -1,6 +1,6 @@
 {
   "settings": {
-    "winter_mode": true,
+    "winter_mode": false,
     "winter_multiplier": 1.4
   },
   "subscriptions": [

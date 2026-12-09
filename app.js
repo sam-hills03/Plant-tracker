@@ -1,5 +1,5 @@
 // Replace this in Step 4 when we generate your free VAPID keys
-const VAPID_PUBLIC_KEY = "";
+const VAPID_PUBLIC_KEY = "BF-PZWsOp0ourzps0aSmbg1KpuAbUhfj9Qm_UbjBXEB6_idRjN7XeTPbEKig4re-_EcZ-jaPzIoq7jY6jFJwcdM";
 
 let db = {
   settings: { winter_mode: false, winter_multiplier: 1.4 },

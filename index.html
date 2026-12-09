@@ -96,6 +96,27 @@
         <fieldset class="pest-box">
           <legend>
             <label class="inline-check">
+              <input type="checkbox" id="fertActive" /> Fertilizer Schedule
+            </label>
+          </legend>
+          <div id="fertFields" class="hidden">
+            <div class="grid-2">
+              <label>Feed Every (Days)
+                <input type="number" id="fertInterval" min="1" max="180" value="28" />
+              </label>
+              <label>Last Fed Date
+                <input type="date" id="fertLastFed" />
+              </label>
+            </div>
+            <label>Fertilizer Type / Mix
+              <input type="text" id="fertType" placeholder="e.g. Half-strength balanced liquid feed" />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="pest-box">
+          <legend>
+            <label class="inline-check">
               <input type="checkbox" id="pestActive" /> Active Pest Treatment Cycle
             </label>
           </legend>

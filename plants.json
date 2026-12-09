@@ -618,8 +618,14 @@
       "next_water_due": "2026-12-20",
       "care_info": "Moss pole",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796821007037-1796822700978.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796821007037-1796822700978.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 28,

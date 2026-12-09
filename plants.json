@@ -199,8 +199,14 @@
       "next_water_due": "2026-12-17",
       "care_info": "Weak fertilizer 2-4 weeks spring summer",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796818177512-1796821847163.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796818177512-1796821847163.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 14,

@@ -1,4 +1,3 @@
-// Replace this in Step 4 when we generate your free VAPID keys
 const VAPID_PUBLIC_KEY = "BF-PZWsOp0ourzps0aSmbg1KpuAbUhfj9Qm_UbjBXEB6_idRjN7XeTPbEKig4re-_EcZ-jaPzIoq7jY6jFJwcdM";
 
 let db = {
@@ -131,6 +130,15 @@ async function snoozeDamp(id) {
   await savePlants(`Snoozed ${plant.name} (+2d damp soil)`);
 }
 
+async function markFertilized(id) {
+  const plant = db.plants.find(p => p.id === id);
+  if (!plant || !plant.fertilizer) return;
+  const today = todayStr();
+  plant.fertilizer.last_fed = today;
+  plant.fertilizer.next_due = addDays(today, plant.fertilizer.interval_days);
+  await savePlants(`Fertilized ${plant.name}`);
+}
+
 async function completePestRound(id) {
   const plant = db.plants.find(p => p.id === id);
   if (!plant || !plant.pest_treatment) return;
@@ -151,29 +159,26 @@ function render() {
   const today = todayStr();
   const search = document.getElementById("searchInput").value.trim().toLowerCase();
   const room = document.getElementById("roomFilter").value;
+  const isWinter = !!db.settings.winter_mode;
 
-  // Update Winter button
   const wBtn = document.getElementById("winterToggleBtn");
-  wBtn.textContent = db.settings.winter_mode ? "❄️ Winter: ON" : "❄️ Winter: OFF";
-  wBtn.classList.toggle("active", !!db.settings.winter_mode);
+  wBtn.textContent = isWinter ? "❄️ Winter: ON" : "❄️ Winter: OFF";
+  wBtn.classList.toggle("active", isWinter);
 
-  // Populate room filter
   const rooms = [...new Set(db.plants.map(p => p.location).filter(Boolean))].sort();
   const roomSelect = document.getElementById("roomFilter");
   roomSelect.innerHTML = `<option value="ALL">All Rooms (${db.plants.length})</option>` +
     rooms.map(r => `<option value="${r}" ${r === room ? "selected" : ""}>${r}</option>`).join("");
 
-  // Filter by search & room first
   const matching = db.plants.filter(p => {
     if (room !== "ALL" && p.location !== room) return false;
     if (search) {
-      const hay = `${p.name} ${p.location} ${p.light} ${p.care_info} ${p.notes}`.toLowerCase();
+      const hay = `${p.name} ${p.location} ${p.light} ${p.care_info} ${p.notes} ${p.fertilizer?.type || ""}`.toLowerCase();
       if (!hay.includes(search)) return false;
     }
     return true;
   });
 
-  // Bucket into tabs
   const overdue = [];
   const due = [];
   const watered = [];
@@ -214,6 +219,32 @@ function render() {
       dueLabel = `In ${delta} day${delta === 1 ? "" : "s"}`;
     }
 
+    // Fertilizer Banner
+    let fertHtml = "";
+    if (p.fertilizer && p.fertilizer.active) {
+      const f = p.fertilizer;
+      if (isWinter) {
+        fertHtml = `
+          <div class="fert-banner" style="opacity:0.75;">
+            <div><strong>🧪 Fertilizer:</strong> Paused for Winter ❄️</div>
+          </div>
+        `;
+      } else {
+        const fDelta = diffDays(today, f.next_due);
+        const fStatus = fDelta < 0 ? `${Math.abs(fDelta)}d overdue` : fDelta === 0 ? "Due today" : `In ${fDelta}d`;
+        fertHtml = `
+          <div class="fert-banner">
+            <div>
+              <strong>🧪 Feed (${fStatus})</strong>${f.type ? `: ${f.type}` : ""}<br/>
+              <span>Every ${f.interval_days}d • Last fed: ${f.last_fed}</span>
+            </div>
+            <button class="fert-btn" onclick="markFertilized('${p.id}')">Fed</button>
+          </div>
+        `;
+      }
+    }
+
+    // Pest Banner
     let pestHtml = "";
     if (p.pest_treatment && p.pest_treatment.active) {
       const pt = p.pest_treatment;
@@ -247,6 +278,7 @@ function render() {
           ${p.notes ? `<div><strong>📝 Notes:</strong> ${p.notes}</div>` : ""}
         </div>
 
+        ${fertHtml}
         ${pestHtml}
 
         <div class="card-actions">
@@ -265,6 +297,8 @@ function openAddModal() {
   document.getElementById("plantForm").reset();
   document.getElementById("plantId").value = "";
   document.getElementById("plantLastWatered").value = todayStr();
+  document.getElementById("fertLastFed").value = todayStr();
+  document.getElementById("fertFields").classList.add("hidden");
   document.getElementById("pestFields").classList.add("hidden");
   document.getElementById("deletePlantBtn").classList.add("hidden");
   document.getElementById("plantModal").classList.remove("hidden");
@@ -282,6 +316,13 @@ function openEditModal(id) {
   document.getElementById("plantLastWatered").value = p.last_watered;
   document.getElementById("plantCare").value = p.care_info || "";
   document.getElementById("plantNotes").value = p.notes || "";
+
+  const hasFert = p.fertilizer && p.fertilizer.active;
+  document.getElementById("fertActive").checked = !!hasFert;
+  document.getElementById("fertFields").classList.toggle("hidden", !hasFert);
+  document.getElementById("fertInterval").value = p.fertilizer?.interval_days || 28;
+  document.getElementById("fertLastFed").value = p.fertilizer?.last_fed || todayStr();
+  document.getElementById("fertType").value = p.fertilizer?.type || "";
 
   const hasPest = p.pest_treatment && p.pest_treatment.active;
   document.getElementById("pestActive").checked = !!hasPest;
@@ -302,8 +343,22 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
   const existingId = document.getElementById("plantId").value;
   const interval = parseInt(document.getElementById("plantInterval").value, 10);
   const lastWatered = document.getElementById("plantLastWatered").value;
-  const pestActive = document.getElementById("pestActive").checked;
 
+  const fertActive = document.getElementById("fertActive").checked;
+  let fertObj = { active: false };
+  if (fertActive) {
+    const fInterval = parseInt(document.getElementById("fertInterval").value, 10) || 28;
+    const fLast = document.getElementById("fertLastFed").value || todayStr();
+    fertObj = {
+      active: true,
+      interval_days: fInterval,
+      last_fed: fLast,
+      next_due: addDays(fLast, fInterval),
+      type: document.getElementById("fertType").value.trim()
+    };
+  }
+
+  const pestActive = document.getElementById("pestActive").checked;
   let pestObj = { active: false };
   if (pestActive) {
     const pInterval = parseInt(document.getElementById("pestInterval").value, 10) || 5;
@@ -329,6 +384,7 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
     next_water_due: addDays(lastWatered, effectiveInterval(interval)),
     care_info: document.getElementById("plantCare").value.trim(),
     notes: document.getElementById("plantNotes").value.trim(),
+    fertilizer: fertObj,
     pest_treatment: pestObj
   };
 
@@ -368,6 +424,9 @@ document.getElementById("addPlantFab").addEventListener("click", openAddModal);
 document.getElementById("closeModalBtn").addEventListener("click", () => {
   document.getElementById("plantModal").classList.add("hidden");
 });
+document.getElementById("fertActive").addEventListener("change", (e) => {
+  document.getElementById("fertFields").classList.toggle("hidden", !e.target.checked);
+});
 document.getElementById("pestActive").addEventListener("change", (e) => {
   document.getElementById("pestFields").classList.toggle("hidden", !e.target.checked);
 });
@@ -393,10 +452,9 @@ document.getElementById("saveConfigBtn").addEventListener("click", () => {
   loadPlants();
 });
 
-// Push subscription (wired up in Step 4)
 document.getElementById("enablePushBtn").addEventListener("click", async () => {
   if (!VAPID_PUBLIC_KEY) {
-    alert("We'll activate notifications in Step 4 right after adding sw.js!");
+    alert("Add your VAPID_PUBLIC_KEY in app.js first!");
     return;
   }
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {

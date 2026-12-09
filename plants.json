@@ -209,8 +209,18 @@
       "watering_interval_days": 10,
       "last_watered": "2026-12-09",
       "next_water_due": "2026-12-23",
-      "care_info": "Fertilize monthly spring and summer",
+      "care_info": "",
       "notes": "",
+      "cover_photo": "",
+      "gallery": [],
+      "fertilizer": {
+        "active": true,
+        "interval_days": 28,
+        "last_fed": "2026-12-09",
+        "next_due": "2027-03-01",
+        "type": "",
+        "year_round": false
+      },
       "pest_treatment": {
         "active": false
       }

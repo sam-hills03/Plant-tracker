@@ -8,11 +8,24 @@ let db = {
 let fileSha = null;
 let currentTab = "overdue";
 
-// --- Date Helpers (Local YYYY-MM-DD) ---
+// --- Date & Season Helpers ---
 function todayStr() {
   const d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().split("T")[0];
+}
+
+// Growing season = March (3) through September (9)
+function isGrowingSeason(dateStr = todayStr()) {
+  const month = parseInt(dateStr.split("-")[1], 10);
+  return month >= 3 && month <= 9;
+}
+
+// Next March 1st if currently in Oct-Feb
+function nextSpringDate(dateStr = todayStr()) {
+  const [y, m] = dateStr.split("-").map(Number);
+  const targetYear = m >= 10 ? y + 1 : y;
+  return `${targetYear}-03-01`;
 }
 
 function addDays(dateStr, days) {
@@ -135,7 +148,11 @@ async function markFertilized(id) {
   if (!plant || !plant.fertilizer) return;
   const today = todayStr();
   plant.fertilizer.last_fed = today;
-  plant.fertilizer.next_due = addDays(today, plant.fertilizer.interval_days);
+  const rawNext = addDays(today, plant.fertilizer.interval_days);
+  // If next calculated date falls in Oct-Feb and not year-round, roll forward to March 1
+  plant.fertilizer.next_due = (!plant.fertilizer.year_round && !isGrowingSeason(rawNext))
+    ? nextSpringDate(rawNext)
+    : rawNext;
   await savePlants(`Fertilized ${plant.name}`);
 }
 
@@ -157,6 +174,7 @@ async function completePestRound(id) {
 // --- Rendering ---
 function render() {
   const today = todayStr();
+  const inSeason = isGrowingSeason(today);
   const search = document.getElementById("searchInput").value.trim().toLowerCase();
   const room = document.getElementById("roomFilter").value;
   const isWinter = !!db.settings.winter_mode;
@@ -219,24 +237,31 @@ function render() {
       dueLabel = `In ${delta} day${delta === 1 ? "" : "s"}`;
     }
 
-    // Fertilizer Banner
+    // Fertilizer Banner (Spring & Summer automatic unless year_round is checked)
     let fertHtml = "";
     if (p.fertilizer && p.fertilizer.active) {
       const f = p.fertilizer;
-      if (isWinter) {
+      const pausedOffSeason = !f.year_round && !inSeason;
+      if (pausedOffSeason) {
         fertHtml = `
-          <div class="fert-banner" style="opacity:0.75;">
-            <div><strong>🧪 Fertilizer:</strong> Paused for Winter ❄️</div>
+          <div class="fert-banner" style="opacity:0.78;">
+            <div>
+              <strong>🧪 Fertilizer:</strong> Paused until March (Spring/Summer only)<br/>
+              <span>Every ${f.interval_days}d${f.type ? ` • ${f.type}` : ""}</span>
+            </div>
           </div>
         `;
       } else {
-        const fDelta = diffDays(today, f.next_due);
+        const effectiveNext = (!f.year_round && !isGrowingSeason(f.next_due))
+          ? nextSpringDate(f.next_due)
+          : f.next_due;
+        const fDelta = diffDays(today, effectiveNext);
         const fStatus = fDelta < 0 ? `${Math.abs(fDelta)}d overdue` : fDelta === 0 ? "Due today" : `In ${fDelta}d`;
         fertHtml = `
           <div class="fert-banner">
             <div>
               <strong>🧪 Feed (${fStatus})</strong>${f.type ? `: ${f.type}` : ""}<br/>
-              <span>Every ${f.interval_days}d • Last fed: ${f.last_fed}</span>
+              <span>Every ${f.interval_days}d${f.year_round ? " (Year-round)" : " (Mar–Sep)"} • Last: ${f.last_fed}</span>
             </div>
             <button class="fert-btn" onclick="markFertilized('${p.id}')">Fed</button>
           </div>
@@ -298,6 +323,7 @@ function openAddModal() {
   document.getElementById("plantId").value = "";
   document.getElementById("plantLastWatered").value = todayStr();
   document.getElementById("fertLastFed").value = todayStr();
+  document.getElementById("fertYearRound").checked = false;
   document.getElementById("fertFields").classList.add("hidden");
   document.getElementById("pestFields").classList.add("hidden");
   document.getElementById("deletePlantBtn").classList.add("hidden");
@@ -323,6 +349,7 @@ function openEditModal(id) {
   document.getElementById("fertInterval").value = p.fertilizer?.interval_days || 28;
   document.getElementById("fertLastFed").value = p.fertilizer?.last_fed || todayStr();
   document.getElementById("fertType").value = p.fertilizer?.type || "";
+  document.getElementById("fertYearRound").checked = !!p.fertilizer?.year_round;
 
   const hasPest = p.pest_treatment && p.pest_treatment.active;
   document.getElementById("pestActive").checked = !!hasPest;
@@ -349,12 +376,15 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
   if (fertActive) {
     const fInterval = parseInt(document.getElementById("fertInterval").value, 10) || 28;
     const fLast = document.getElementById("fertLastFed").value || todayStr();
+    const yearRound = document.getElementById("fertYearRound").checked;
+    const rawNext = addDays(fLast, fInterval);
     fertObj = {
       active: true,
       interval_days: fInterval,
       last_fed: fLast,
-      next_due: addDays(fLast, fInterval),
-      type: document.getElementById("fertType").value.trim()
+      next_due: (!yearRound && !isGrowingSeason(rawNext)) ? nextSpringDate(rawNext) : rawNext,
+      type: document.getElementById("fertType").value.trim(),
+      year_round: yearRound
     };
   }
 

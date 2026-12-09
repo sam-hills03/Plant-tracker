@@ -69,6 +69,20 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796818024052",
+      "name": "Chain of hearts",
+      "location": "Living room",
+      "light": "Bright indirect light",
+      "watering_interval_days": 10,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-23",
+      "care_info": "",
+      "notes": "",
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

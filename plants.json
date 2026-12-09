@@ -492,8 +492,14 @@
       "next_water_due": "2026-12-19",
       "care_info": "Prune reverted stems",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796820806066-1796822226033.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796820806066-1796822226033.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 28,

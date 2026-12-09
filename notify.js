@@ -14,7 +14,6 @@ webpush.setVapidDetails("mailto:plantcare@example.com", publicKey, privateKey);
 const db = JSON.parse(fs.readFileSync("plants.json", "utf8"));
 const subs = db.subscriptions || [];
 const plants = db.plants || [];
-const isWinter = !!(db.settings && db.settings.winter_mode);
 
 if (subs.length === 0) {
   console.log("No push subscriptions registered yet. Exiting.");
@@ -28,6 +27,9 @@ const today = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit"
 }).format(new Date());
 
+const month = parseInt(today.split("-")[1], 10);
+const isGrowingSeason = month >= 3 && month <= 9; // March through September
+
 const overdue = [];
 const dueToday = [];
 const fertDue = [];
@@ -40,8 +42,11 @@ for (const p of plants) {
     dueToday.push(p.name);
   }
 
-  if (!isWinter && p.fertilizer && p.fertilizer.active && p.fertilizer.next_due <= today) {
-    fertDue.push(p.name);
+  if (p.fertilizer && p.fertilizer.active) {
+    const allowedNow = p.fertilizer.year_round || isGrowingSeason;
+    if (allowedNow && p.fertilizer.next_due <= today) {
+      fertDue.push(p.name);
+    }
   }
 
   if (p.pest_treatment && p.pest_treatment.active && p.pest_treatment.next_due <= today) {

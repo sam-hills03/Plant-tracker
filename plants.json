@@ -354,8 +354,14 @@
       "next_water_due": "2026-12-20",
       "care_info": "Climbing",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796820558241-1796822644290.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796820558241-1796822644290.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 28,

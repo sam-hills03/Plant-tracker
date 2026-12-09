@@ -41,7 +41,7 @@
 
   <!-- Filter Bar -->
   <section class="controls">
-    <input type="search" id="searchInput" placeholder="Search plant or care notes..." />
+    <input type="search" id="searchInput" placeholder="Search plants..." />
     <select id="roomFilter">
       <option value="ALL">All Rooms</option>
     </select>
@@ -54,13 +54,54 @@
     <button class="tab" data-tab="watered">Watered <span id="countWatered" class="badge">0</span></button>
   </nav>
 
-  <!-- Plant List -->
+  <!-- Compact Plant List -->
   <main id="plantList" class="plant-list"></main>
 
   <!-- Floating Add Button -->
   <button id="addPlantFab" class="fab">+ Add Plant</button>
 
-  <!-- Add / Edit Plant Modal -->
+  <!-- Plant Detail & Growth Gallery Modal -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-content detail-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="detailName">Plant Name</h2>
+          <span id="detailRoom" class="room-tag">📍 Room</span>
+        </div>
+        <div class="header-actions">
+          <button id="detailEditBtn" class="secondary-btn">✏️ Edit</button>
+          <button id="closeDetailBtn" class="icon-btn">✕</button>
+        </div>
+      </div>
+
+      <div id="detailHeroWrap" class="hero-wrap hidden">
+        <img id="detailHeroImg" src="" alt="Plant cover photo" />
+      </div>
+
+      <div id="detailInfo" class="detail-info"></div>
+      <div id="detailBanners"></div>
+
+      <!-- Growth Gallery Section -->
+      <section class="gallery-section">
+        <div class="gallery-header">
+          <h3>📸 Growth Gallery</h3>
+          <label class="upload-btn">
+            + Add Photo
+            <input type="file" id="growthFileInput" accept="image/*" hidden />
+          </label>
+        </div>
+        <input type="text" id="growthCaptionInput" class="caption-input" placeholder="Optional caption before picking photo (e.g. New leaf!)" />
+        <div id="galleryStrip" class="gallery-strip"></div>
+      </section>
+
+      <div class="btn-row" style="margin-top:14px;">
+        <button id="detailWaterBtn" class="primary-btn">💧 Mark Watered</button>
+        <button id="detailSnoozeBtn" class="secondary-btn">Still Damp (+2d)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Plant Form Modal -->
   <div id="plantModal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
@@ -80,6 +121,9 @@
             <input type="number" id="plantInterval" min="1" max="120" value="7" required />
           </label>
         </div>
+        <label>Cover Photo (optional)
+          <input type="file" id="plantCoverInput" accept="image/*" />
+        </label>
         <label>Light Requirements
           <input type="text" id="plantLight" placeholder="e.g. Bright indirect light" />
         </label>
@@ -142,7 +186,7 @@
         </fieldset>
 
         <div class="btn-row">
-          <button type="submit" class="primary-btn">Save Plant</button>
+          <button type="submit" id="savePlantSubmitBtn" class="primary-btn">Save Plant</button>
           <button type="button" id="deletePlantBtn" class="danger-btn hidden">Delete</button>
         </div>
       </form>

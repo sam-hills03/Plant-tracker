@@ -264,6 +264,30 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796820659791",
+      "name": "Hoya cornasa",
+      "location": "Bedroom",
+      "light": "Bright indirect light",
+      "watering_interval_days": 10,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-23",
+      "care_info": "Taco test for watering",
+      "notes": "",
+      "cover_photo": "",
+      "gallery": [],
+      "fertilizer": {
+        "active": true,
+        "interval_days": 28,
+        "last_fed": "2026-12-09",
+        "next_due": "2027-03-01",
+        "type": "bloom boosting",
+        "year_round": false
+      },
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

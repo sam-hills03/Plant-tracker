@@ -38,6 +38,11 @@
       "next_water_due": "2026-12-13",
       "care_info": "High humidity ideally\nChunky mix\nMay drop leaves in winter",
       "notes": "",
+      "cover_photo": "",
+      "gallery": [],
+      "fertilizer": {
+        "active": false
+      },
       "pest_treatment": {
         "active": false
       }

@@ -708,8 +708,14 @@
       "next_water_due": "2026-12-23",
       "care_info": "Climber or trail\nNever cut bare woody stems after flowers as new blooms come from the same spurs",
       "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "cover_photo": "photos/plant-1796821191655-1796822951346.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796821191655-1796822951346.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 28,

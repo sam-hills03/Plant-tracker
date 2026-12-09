@@ -13,25 +13,5 @@
       }
     }
   ],
-  "plants": [
-    {
-      "id": "plant-1",
-      "name": "Monstera Deliciosa",
-      "location": "Living Room",
-      "light": "Bright, indirect light",
-      "watering_interval_days": 7,
-      "last_watered": "2026-12-03",
-      "next_water_due": "2026-12-10",
-      "care_info": "Water thoroughly until draining from bottom; let top 2 inches dry out first.",
-      "notes": "Wipe leaves monthly; loves humidity.",
-      "pest_treatment": {
-        "active": true,
-        "treatment_name": "Neem oil spray",
-        "interval_days": 5,
-        "rounds_total": 3,
-        "rounds_completed": 1,
-        "next_due": "2026-12-09"
-      }
-    }
-  ]
+  "plants": []
 }

@@ -41,6 +41,20 @@
       "pest_treatment": {
         "active": false
       }
+    },
+    {
+      "id": "plant-1796817927456",
+      "name": "Dracena marginata",
+      "location": "Living room",
+      "light": "Medium to bright indirect",
+      "watering_interval_days": 16,
+      "last_watered": "2026-12-09",
+      "next_water_due": "2026-12-31",
+      "care_info": "Rain water ideally",
+      "notes": "",
+      "pest_treatment": {
+        "active": false
+      }
     }
   ]
 }

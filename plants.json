@@ -521,9 +521,15 @@
       "last_watered": "2026-12-09",
       "next_water_due": "2026-12-19",
       "care_info": "",
-      "notes": "",
-      "cover_photo": "",
-      "gallery": [],
+      "notes": "Maybe Anthurium favolineatum",
+      "cover_photo": "photos/plant-1796820868773-1796822545177.jpg",
+      "gallery": [
+        {
+          "date": "2026-12-09",
+          "path": "photos/plant-1796820868773-1796822545177.jpg",
+          "caption": "Cover photo"
+        }
+      ],
       "fertilizer": {
         "active": true,
         "interval_days": 18,

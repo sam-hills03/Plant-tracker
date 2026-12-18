@@ -56,14 +56,26 @@ function diffDays(fromStr, toStr) {
   return Math.round((b - a) / 86400000);
 }
 
-function effectiveInterval(baseDays, potSize = "medium") {
-  const potMult = POT_MULTIPLIERS[potSize] || 1.0;
-  const winterMult = db.settings.winter_mode ? (db.settings.winter_multiplier || 1.4) : 1.0;
-  return Math.max(1, Math.round(baseDays * potMult * winterMult));
+function isKeptDamp(plant) {
+  return !!(db.settings.global_keep_damp || (plant && plant.keep_damp));
 }
 
-function isKeptDamp(plant) {
-  return !!(db.settings.global_keep_damp || plant.keep_damp);
+function effectiveInterval(baseDays, potSize = "medium", plant = null) {
+  const potMult = POT_MULTIPLIERS[potSize] || 1.0;
+  const winterMult = db.settings.winter_mode ? (db.settings.winter_multiplier || 1.4) : 1.0;
+  const dampMult = (plant && isKeptDamp(plant)) ? 0.6 : 1.0;
+  return Math.max(1, Math.round(baseDays * potMult * winterMult * dampMult));
+}
+
+function recalculateAllDueDates() {
+  db.plants.forEach(p => {
+    if (p.last_watered && p.watering_interval_days) {
+      p.next_water_due = addDays(
+        p.last_watered,
+        effectiveInterval(p.watering_interval_days, p.pot_size || "medium", p)
+      );
+    }
+  });
 }
 
 // --- GitHub Storage & Image Helpers ---
@@ -231,7 +243,7 @@ async function markWatered(id) {
   if (!plant) return;
   const today = todayStr();
   plant.last_watered = today;
-  plant.next_water_due = addDays(today, effectiveInterval(plant.watering_interval_days, plant.pot_size));
+  plant.next_water_due = addDays(today, effectiveInterval(plant.watering_interval_days, plant.pot_size || "medium", plant));
   await savePlants(`Watered ${plant.name}`);
 }
 
@@ -305,11 +317,13 @@ document.getElementById("closeAdminBtn").addEventListener("click", () => {
 
 document.getElementById("globalWinterToggle").addEventListener("change", async (e) => {
   db.settings.winter_mode = e.target.checked;
+  recalculateAllDueDates();
   await savePlants(`Winter mode ${db.settings.winter_mode ? "ON" : "OFF"}`);
 });
 
 document.getElementById("globalDampToggle").addEventListener("change", async (e) => {
   db.settings.global_keep_damp = e.target.checked;
+  recalculateAllDueDates();
   await savePlants(`Global keep damp ${db.settings.global_keep_damp ? "ON" : "OFF"}`);
 });
 
@@ -503,7 +517,7 @@ function openDetailModal(id) {
     : `Due in ${delta} day(s) (${p.next_water_due})`;
 
   document.getElementById("detailInfo").innerHTML = `
-    <div><strong>💧 Watering:</strong> ${statusText} • Adjusted every ${effectiveInterval(p.watering_interval_days, potSize)}d (Base: ${p.watering_interval_days}d, Last: ${p.last_watered})</div>
+    <div><strong>💧 Watering:</strong> ${statusText} • Adjusted every ${effectiveInterval(p.watering_interval_days, potSize, p)}d (Base: ${p.watering_interval_days}d, Last: ${p.last_watered})</div>
     <div><strong>🪴 Pot Size:</strong> ${POT_LABELS[potSize] || "Medium"}${dampNow ? ` • <strong>💦 Keep soil damp${db.settings.global_keep_damp && !p.keep_damp ? " (Global)" : ""}!</strong>` : ""}</div>
     <div><strong>☀️ Light:</strong> ${p.light || "Not set"}</div>
     ${p.care_info ? `<div><strong>🌱 Care:</strong> ${p.care_info}</div>` : ""}
@@ -740,7 +754,7 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
       pot_size: potSize,
       keep_damp: keepDamp,
       last_watered: lastWatered,
-      next_water_due: addDays(lastWatered, effectiveInterval(interval, potSize)),
+      next_water_due: addDays(lastWatered, effectiveInterval(interval, potSize, { keep_damp: keepDamp })),
       care_info: document.getElementById("plantCare").value.trim(),
       notes: document.getElementById("plantNotes").value.trim(),
       cover_photo: coverPhoto,

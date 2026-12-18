@@ -16,6 +16,7 @@
     </div>
     <div class="header-actions">
       <button id="winterToggleBtn" class="pill-btn" title="Toggle Winter Watering Stretch">❄️ Winter: OFF</button>
+      <button id="adminBtn" class="icon-btn" title="Bulk Treatments Admin Panel">🛠️</button>
       <button id="settingsBtn" class="icon-btn" title="GitHub Setup">⚙️</button>
     </div>
   </header>
@@ -59,6 +60,44 @@
 
   <!-- Floating Add Button -->
   <button id="addPlantFab" class="fab">+ Add Plant</button>
+
+  <!-- Bulk Treatments Admin Panel Modal -->
+  <div id="adminModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🛠️ Bulk Treatment Admin</h2>
+        <button id="closeAdminBtn" class="icon-btn">✕</button>
+      </div>
+      <p class="small">Put multiple plants (or your whole collection) onto a treatment cycle in one go.</p>
+
+      <label>Treatment Name
+        <input type="text" id="bulkTreatName" placeholder="e.g. Nematodes (Steinernema)" />
+      </label>
+      <div class="grid-2">
+        <label>Repeat Every (Days)
+          <input type="number" id="bulkTreatInterval" min="1" max="30" value="7" />
+        </label>
+        <label>Total Rounds
+          <input type="number" id="bulkTreatTotal" min="1" max="12" value="2" />
+        </label>
+      </div>
+      <label class="inline-check" style="margin-bottom:10px;">
+        <input type="checkbox" id="bulkStartToday" checked /> First dose due today (otherwise in X days)
+      </label>
+
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" id="bulkSelectAllBtn" class="secondary-btn">Select All</button>
+        <button type="button" id="bulkSelectNoneBtn" class="secondary-btn">Select None</button>
+      </div>
+
+      <div id="bulkPlantList" class="bulk-list"></div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button type="button" id="applyBulkTreatBtn" class="primary-btn">Apply Treatment</button>
+        <button type="button" id="clearBulkTreatBtn" class="danger-btn">Clear Selected</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Plant Detail & Growth Gallery Modal -->
   <div id="detailModal" class="modal hidden">
@@ -117,8 +156,24 @@
           <label>Room / Location *
             <input type="text" id="plantLocation" required placeholder="e.g. Living Room" />
           </label>
-          <label>Water Every (Days) *
+          <label>Base Water Every (Days) *
             <input type="number" id="plantInterval" min="1" max="120" value="7" required />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label>Pot Size (adjusts dry speed)
+            <select id="plantPotSize">
+              <option value="mini">Mini (dries faster)</option>
+              <option value="small">Small (slightly faster)</option>
+              <option value="medium" selected>Medium (standard)</option>
+              <option value="large">Large (dries slower)</option>
+              <option value="huge">Huge (dries much slower)</option>
+            </select>
+          </label>
+          <label style="display:flex; align-items:flex-end; padding-bottom:8px;">
+            <span class="inline-check">
+              <input type="checkbox" id="plantKeepDamp" /> 💦 Keep soil damp
+            </span>
           </label>
         </div>
         <label>Cover Photo (optional)
@@ -169,14 +224,14 @@
           </legend>
           <div id="pestFields" class="hidden">
             <label>Treatment Name
-              <input type="text" id="pestName" placeholder="e.g. Neem oil spray" />
+              <input type="text" id="pestName" placeholder="e.g. Nematodes / Neem oil" />
             </label>
             <div class="grid-2">
               <label>Repeat Every (Days)
-                <input type="number" id="pestInterval" min="1" max="30" value="5" />
+                <input type="number" id="pestInterval" min="1" max="30" value="7" />
               </label>
               <label>Total Rounds
-                <input type="number" id="pestTotal" min="1" max="12" value="3" />
+                <input type="number" id="pestTotal" min="1" max="12" value="2" />
               </label>
             </div>
             <label>Rounds Completed So Far

@@ -17,7 +17,7 @@ const POT_LABELS = {
 };
 
 let db = {
-  settings: { winter_mode: false, winter_multiplier: 1.4 },
+  settings: { winter_mode: false, winter_multiplier: 1.4, global_keep_damp: false },
   subscriptions: [],
   plants: []
 };
@@ -56,11 +56,14 @@ function diffDays(fromStr, toStr) {
   return Math.round((b - a) / 86400000);
 }
 
-// Adjusts watering days based on both Pot Size and Winter Mode
 function effectiveInterval(baseDays, potSize = "medium") {
   const potMult = POT_MULTIPLIERS[potSize] || 1.0;
   const winterMult = db.settings.winter_mode ? (db.settings.winter_multiplier || 1.4) : 1.0;
   return Math.max(1, Math.round(baseDays * potMult * winterMult));
+}
+
+function isKeptDamp(plant) {
+  return !!(db.settings.global_keep_damp || plant.keep_damp);
 }
 
 // --- GitHub Storage & Image Helpers ---
@@ -173,7 +176,8 @@ async function loadPlants() {
     fileSha = data.sha;
     const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
     db = JSON.parse(decoded);
-    if (!db.settings) db.settings = { winter_mode: false, winter_multiplier: 1.4 };
+    if (!db.settings) db.settings = { winter_mode: false, winter_multiplier: 1.4, global_keep_damp: false };
+    if (typeof db.settings.global_keep_damp === "undefined") db.settings.global_keep_damp = false;
     if (!db.subscriptions) db.subscriptions = [];
     if (!db.plants) db.plants = [];
 
@@ -235,8 +239,8 @@ async function snoozeDamp(id) {
   const plant = db.plants.find(p => p.id === id);
   if (!plant) return;
   const base = plant.next_water_due < todayStr() ? todayStr() : plant.next_water_due;
-  plant.next_water_due = addDays(base, 2);
-  await savePlants(`Snoozed ${plant.name} (+2d damp soil)`);
+  plant.next_water_due = addDays(base, isKeptDamp(plant) ? 1 : 2);
+  await savePlants(`Snoozed ${plant.name}`);
 }
 
 async function markFertilized(id) {
@@ -255,19 +259,28 @@ async function completePestRound(id) {
   const plant = db.plants.find(p => p.id === id);
   if (!plant || !plant.pest_treatment) return;
   const pt = plant.pest_treatment;
+  const isOneOff = !!pt.one_off || pt.rounds_total <= 1;
   pt.rounds_completed = (pt.rounds_completed || 0) + 1;
 
-  if (pt.rounds_completed >= pt.rounds_total) {
+  if (isOneOff || pt.rounds_completed >= pt.rounds_total) {
     pt.active = false;
-    plant.notes = `${plant.notes ? plant.notes + "\n" : ""}[${todayStr()}] Completed ${pt.rounds_total}x ${pt.treatment_name}.`;
+    const summary = isOneOff
+      ? `[${todayStr()}] Completed one-off ${pt.treatment_name}.`
+      : `[${todayStr()}] Completed ${pt.rounds_total}x ${pt.treatment_name}.`;
+    plant.notes = `${plant.notes ? plant.notes + "\n" : ""}${summary}`;
   } else {
     pt.next_due = addDays(todayStr(), pt.interval_days);
   }
   await savePlants(`Pest treatment logged for ${plant.name}`);
 }
 
-// --- Bulk Treatment Admin Panel ---
+// --- Admin Panel (Global Settings + Bulk Treatments) ---
 function openAdminModal() {
+  document.getElementById("globalWinterToggle").checked = !!db.settings.winter_mode;
+  document.getElementById("globalDampToggle").checked = !!db.settings.global_keep_damp;
+  document.getElementById("bulkOneOff").checked = false;
+  document.getElementById("bulkRepeatFields").classList.remove("hidden");
+
   const listEl = document.getElementById("bulkPlantList");
   if (db.plants.length === 0) {
     listEl.innerHTML = `<p class="small" style="padding:8px 0;">No plants added yet.</p>`;
@@ -289,6 +302,21 @@ document.getElementById("adminBtn").addEventListener("click", openAdminModal);
 document.getElementById("closeAdminBtn").addEventListener("click", () => {
   document.getElementById("adminModal").classList.add("hidden");
 });
+
+document.getElementById("globalWinterToggle").addEventListener("change", async (e) => {
+  db.settings.winter_mode = e.target.checked;
+  await savePlants(`Winter mode ${db.settings.winter_mode ? "ON" : "OFF"}`);
+});
+
+document.getElementById("globalDampToggle").addEventListener("change", async (e) => {
+  db.settings.global_keep_damp = e.target.checked;
+  await savePlants(`Global keep damp ${db.settings.global_keep_damp ? "ON" : "OFF"}`);
+});
+
+document.getElementById("bulkOneOff").addEventListener("change", (e) => {
+  document.getElementById("bulkRepeatFields").classList.toggle("hidden", e.target.checked);
+});
+
 document.getElementById("bulkSelectAllBtn").addEventListener("click", () => {
   document.querySelectorAll(".bulk-plant-check").forEach(cb => cb.checked = true);
 });
@@ -303,15 +331,17 @@ document.getElementById("applyBulkTreatBtn").addEventListener("click", async () 
     return;
   }
   const name = document.getElementById("bulkTreatName").value.trim() || "Fungus gnat treatment";
-  const interval = parseInt(document.getElementById("bulkTreatInterval").value, 10) || 7;
-  const total = parseInt(document.getElementById("bulkTreatTotal").value, 10) || 2;
+  const oneOff = document.getElementById("bulkOneOff").checked;
+  const interval = oneOff ? 0 : (parseInt(document.getElementById("bulkTreatInterval").value, 10) || 7);
+  const total = oneOff ? 1 : (parseInt(document.getElementById("bulkTreatTotal").value, 10) || 2);
   const startToday = document.getElementById("bulkStartToday").checked;
-  const nextDue = startToday ? todayStr() : addDays(todayStr(), interval);
+  const nextDue = (startToday || oneOff) ? todayStr() : addDays(todayStr(), interval);
 
   db.plants.forEach(p => {
     if (selectedIds.includes(p.id)) {
       p.pest_treatment = {
         active: true,
+        one_off: oneOff,
         treatment_name: name,
         interval_days: interval,
         rounds_total: total,
@@ -349,11 +379,6 @@ function render() {
   const inSeason = isGrowingSeason(today);
   const search = document.getElementById("searchInput").value.trim().toLowerCase();
   const room = document.getElementById("roomFilter").value;
-  const isWinter = !!db.settings.winter_mode;
-
-  const wBtn = document.getElementById("winterToggleBtn");
-  wBtn.textContent = isWinter ? "❄️ Winter: ON" : "❄️ Winter: OFF";
-  wBtn.classList.toggle("active", isWinter);
 
   const rooms = [...new Set(db.plants.map(p => p.location).filter(Boolean))].sort();
   const roomSelect = document.getElementById("roomFilter");
@@ -417,6 +442,7 @@ function render() {
     const pestDue = p.pest_treatment?.active && p.pest_treatment.next_due <= today;
     const galleryCount = (p.gallery || []).length;
     const potText = p.pot_size ? POT_LABELS[p.pot_size] : "";
+    const dampNow = isKeptDamp(p);
 
     return `
       <article class="card">
@@ -426,7 +452,7 @@ function render() {
             <div class="plant-title">${p.name}</div>
             <div class="sub-tags">
               <span class="room-tag">📍 ${p.location}</span>
-              ${p.keep_damp ? `<span class="mini-pill damp-pill">💦 Keep damp</span>` : ""}
+              ${dampNow ? `<span class="mini-pill damp-pill">💦 Keep damp</span>` : ""}
               ${potText ? `<span class="mini-pill">🪴 ${potText}</span>` : ""}
               ${fertDue ? `<span class="mini-pill" style="background:#eafaf1;color:#1e8449;">🧪 Feed due</span>` : ""}
               ${pestDue ? `<span class="mini-pill" style="background:#f5eef8;color:#7d3c98;">🪲 Pest due</span>` : ""}
@@ -438,7 +464,7 @@ function render() {
 
         <div class="compact-actions">
           <button class="primary-btn" onclick="markWatered('${p.id}')">💧 Watered</button>
-          ${delta <= 0 ? `<button class="secondary-btn" onclick="snoozeDamp('${p.id}')">${p.keep_damp ? "Check +1d" : "Damp +2d"}</button>` : ""}
+          ${delta <= 0 ? `<button class="secondary-btn" onclick="snoozeDamp('${p.id}')">${dampNow ? "Check +1d" : "Damp +2d"}</button>` : ""}
           <button class="secondary-btn" onclick="openEditModal('${p.id}')">Edit</button>
         </div>
       </article>
@@ -456,6 +482,7 @@ function openDetailModal(id) {
   const inSeason = isGrowingSeason(today);
   const delta = diffDays(today, p.next_water_due);
   const potSize = p.pot_size || "medium";
+  const dampNow = isKeptDamp(p);
 
   document.getElementById("detailName").textContent = p.name;
   document.getElementById("detailRoom").textContent = `📍 ${p.location}`;
@@ -477,7 +504,7 @@ function openDetailModal(id) {
 
   document.getElementById("detailInfo").innerHTML = `
     <div><strong>💧 Watering:</strong> ${statusText} • Adjusted every ${effectiveInterval(p.watering_interval_days, potSize)}d (Base: ${p.watering_interval_days}d, Last: ${p.last_watered})</div>
-    <div><strong>🪴 Pot Size:</strong> ${POT_LABELS[potSize] || "Medium"}${p.keep_damp ? " • <strong>💦 Keep soil damp!</strong>" : ""}</div>
+    <div><strong>🪴 Pot Size:</strong> ${POT_LABELS[potSize] || "Medium"}${dampNow ? ` • <strong>💦 Keep soil damp${db.settings.global_keep_damp && !p.keep_damp ? " (Global)" : ""}!</strong>` : ""}</div>
     <div><strong>☀️ Light:</strong> ${p.light || "Not set"}</div>
     ${p.care_info ? `<div><strong>🌱 Care:</strong> ${p.care_info}</div>` : ""}
     ${p.notes ? `<div><strong>📝 Notes:</strong> ${p.notes}</div>` : ""}
@@ -504,12 +531,15 @@ function openDetailModal(id) {
 
   if (p.pest_treatment && p.pest_treatment.active) {
     const pt = p.pest_treatment;
+    const isOneOff = !!pt.one_off || pt.rounds_total <= 1;
     const pDelta = diffDays(today, pt.next_due);
     const pStatus = pDelta < 0 ? `${Math.abs(pDelta)}d overdue` : pDelta === 0 ? "Due today" : `Due in ${pDelta}d`;
+    const roundLabel = isOneOff ? "One-off" : `Round ${pt.rounds_completed + 1}/${pt.rounds_total}`;
+    const btnLabel = isOneOff ? "Mark Done" : "Done Round";
     bannersHtml += `
       <div class="pest-banner">
-        <div><strong>🪲 ${pt.treatment_name}</strong> (Round ${pt.rounds_completed + 1}/${pt.rounds_total})<br/><span>Next: ${pStatus} (${pt.next_due})</span></div>
-        <button class="small-btn" onclick="completePestRound('${p.id}')">Done Round</button>
+        <div><strong>🪲 ${pt.treatment_name}</strong> (${roundLabel})<br/><span>Due: ${pStatus} (${pt.next_due})</span></div>
+        <button class="small-btn" onclick="completePestRound('${p.id}')">${btnLabel}</button>
       </div>`;
   }
   document.getElementById("detailBanners").innerHTML = bannersHtml;
@@ -594,6 +624,8 @@ function openAddModal() {
   document.getElementById("fertYearRound").checked = false;
   document.getElementById("fertFields").classList.add("hidden");
   document.getElementById("pestFields").classList.add("hidden");
+  document.getElementById("pestOneOff").checked = false;
+  document.getElementById("pestRepeatFields").classList.remove("hidden");
   document.getElementById("deletePlantBtn").classList.add("hidden");
   document.getElementById("plantModal").classList.remove("hidden");
 }
@@ -624,8 +656,11 @@ function openEditModal(id) {
   document.getElementById("fertYearRound").checked = !!p.fertilizer?.year_round;
 
   const hasPest = p.pest_treatment && p.pest_treatment.active;
+  const isOneOff = !!(p.pest_treatment && (p.pest_treatment.one_off || p.pest_treatment.rounds_total <= 1));
   document.getElementById("pestActive").checked = !!hasPest;
   document.getElementById("pestFields").classList.toggle("hidden", !hasPest);
+  document.getElementById("pestOneOff").checked = isOneOff;
+  document.getElementById("pestRepeatFields").classList.toggle("hidden", isOneOff);
   if (p.pest_treatment) {
     document.getElementById("pestName").value = p.pest_treatment.treatment_name || "";
     document.getElementById("pestInterval").value = p.pest_treatment.interval_days || 7;
@@ -682,15 +717,17 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
     const pestActive = document.getElementById("pestActive").checked;
     let pestObj = { active: false };
     if (pestActive) {
-      const pInterval = parseInt(document.getElementById("pestInterval").value, 10) || 7;
+      const oneOff = document.getElementById("pestOneOff").checked;
+      const pInterval = oneOff ? 0 : (parseInt(document.getElementById("pestInterval").value, 10) || 7);
       const existingNextDue = existingPlant?.pest_treatment?.active ? existingPlant.pest_treatment.next_due : null;
       pestObj = {
         active: true,
+        one_off: oneOff,
         treatment_name: document.getElementById("pestName").value.trim() || "Pest treatment",
         interval_days: pInterval,
-        rounds_total: parseInt(document.getElementById("pestTotal").value, 10) || 2,
-        rounds_completed: parseInt(document.getElementById("pestCompleted").value, 10) || 0,
-        next_due: existingNextDue || addDays(todayStr(), pInterval)
+        rounds_total: oneOff ? 1 : (parseInt(document.getElementById("pestTotal").value, 10) || 2),
+        rounds_completed: oneOff ? 0 : (parseInt(document.getElementById("pestCompleted").value, 10) || 0),
+        next_due: existingNextDue || (oneOff ? todayStr() : addDays(todayStr(), pInterval))
       };
     }
 
@@ -780,10 +817,8 @@ document.getElementById("fertActive").addEventListener("change", (e) => {
 document.getElementById("pestActive").addEventListener("change", (e) => {
   document.getElementById("pestFields").classList.toggle("hidden", !e.target.checked);
 });
-
-document.getElementById("winterToggleBtn").addEventListener("click", async () => {
-  db.settings.winter_mode = !db.settings.winter_mode;
-  await savePlants(`Winter mode ${db.settings.winter_mode ? "ON" : "OFF"}`);
+document.getElementById("pestOneOff").addEventListener("change", (e) => {
+  document.getElementById("pestRepeatFields").classList.toggle("hidden", e.target.checked);
 });
 
 document.getElementById("settingsBtn").addEventListener("click", () => {

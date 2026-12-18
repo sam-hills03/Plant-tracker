@@ -28,7 +28,7 @@ const today = new Intl.DateTimeFormat("en-CA", {
 }).format(new Date());
 
 const month = parseInt(today.split("-")[1], 10);
-const isGrowingSeason = month >= 3 && month <= 9; // March through September
+const isGrowingSeason = month >= 3 && month <= 9;
 
 const overdue = [];
 const dueToday = [];
@@ -54,20 +54,18 @@ for (const p of plants) {
   }
 }
 
-if (overdue.length === 0 && dueToday.length === 0 && fertDue.length === 0 && pestDue.length === 0) {
-  console.log(`All caught up for ${today}! No notification sent.`);
-  process.exit(0);
-}
-
 const lines = [];
 if (overdue.length > 0) lines.push(`🚨 Overdue (${overdue.length}): ${overdue.join(", ")}`);
 if (dueToday.length > 0) lines.push(`💧 Water today (${dueToday.length}): ${dueToday.join(", ")}`);
 if (fertDue.length > 0) lines.push(`🧪 Feed due (${fertDue.length}): ${fertDue.join(", ")}`);
 if (pestDue.length > 0) lines.push(`🪲 Pest treatment (${pestDue.length}): ${pestDue.join(", ")}`);
 
+// Always send a notification — even when nothing is due
 const payload = JSON.stringify({
-  title: "🌿 Plant Care Check-In",
-  body: lines.join("\n")
+  title: lines.length > 0 ? "🌿 Plant Care Check-In" : "🌿 Plant Care — All Good!",
+  body: lines.length > 0
+    ? lines.join("\n")
+    : "No plants need care today. Have a great day!"
 });
 
 (async () => {

@@ -1,5 +1,21 @@
 const VAPID_PUBLIC_KEY = "BF-PZWsOp0ourzps0aSmbg1KpuAbUhfj9Qm_UbjBXEB6_idRjN7XeTPbEKig4re-_EcZ-jaPzIoq7jY6jFJwcdM";
 
+const POT_MULTIPLIERS = {
+  mini: 0.7,
+  small: 0.85,
+  medium: 1.0,
+  large: 1.25,
+  huge: 1.5
+};
+
+const POT_LABELS = {
+  mini: "Mini",
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+  huge: "Huge"
+};
+
 let db = {
   settings: { winter_mode: false, winter_multiplier: 1.4 },
   subscriptions: [],
@@ -40,6 +56,13 @@ function diffDays(fromStr, toStr) {
   return Math.round((b - a) / 86400000);
 }
 
+// Adjusts watering days based on both Pot Size and Winter Mode
+function effectiveInterval(baseDays, potSize = "medium") {
+  const potMult = POT_MULTIPLIERS[potSize] || 1.0;
+  const winterMult = db.settings.winter_mode ? (db.settings.winter_multiplier || 1.4) : 1.0;
+  return Math.max(1, Math.round(baseDays * potMult * winterMult));
+}
+
 // --- GitHub Storage & Image Helpers ---
 function getConfig() {
   return {
@@ -60,7 +83,6 @@ function setStatus(msg) {
   document.getElementById("statusText").textContent = msg;
 }
 
-// Resize & compress image on phone before uploading (~90 KB JPEG)
 function compressImage(file, maxWidth = 900, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -74,7 +96,7 @@ function compressImage(file, maxWidth = 900, quality = 0.78) {
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        resolve(dataUrl.split(",")[1]); // raw base64
+        resolve(dataUrl.split(",")[1]);
       };
       img.onerror = reject;
       img.src = e.target.result;
@@ -200,18 +222,12 @@ async function savePlants(commitMessage = "Update plant care") {
 }
 
 // --- Core Care Actions ---
-function effectiveInterval(baseDays) {
-  return db.settings.winter_mode
-    ? Math.round(baseDays * (db.settings.winter_multiplier || 1.4))
-    : baseDays;
-}
-
 async function markWatered(id) {
   const plant = db.plants.find(p => p.id === id);
   if (!plant) return;
   const today = todayStr();
   plant.last_watered = today;
-  plant.next_water_due = addDays(today, effectiveInterval(plant.watering_interval_days));
+  plant.next_water_due = addDays(today, effectiveInterval(plant.watering_interval_days, plant.pot_size));
   await savePlants(`Watered ${plant.name}`);
 }
 
@@ -249,6 +265,83 @@ async function completePestRound(id) {
   }
   await savePlants(`Pest treatment logged for ${plant.name}`);
 }
+
+// --- Bulk Treatment Admin Panel ---
+function openAdminModal() {
+  const listEl = document.getElementById("bulkPlantList");
+  if (db.plants.length === 0) {
+    listEl.innerHTML = `<p class="small" style="padding:8px 0;">No plants added yet.</p>`;
+  } else {
+    listEl.innerHTML = db.plants.map(p => {
+      const currTreat = p.pest_treatment?.active ? ` • 🪲 ${p.pest_treatment.treatment_name}` : "";
+      return `
+        <label class="bulk-item">
+          <input type="checkbox" class="bulk-plant-check" value="${p.id}" checked />
+          <div>${p.name} <span>(${p.location}${currTreat})</span></div>
+        </label>
+      `;
+    }).join("");
+  }
+  document.getElementById("adminModal").classList.remove("hidden");
+}
+
+document.getElementById("adminBtn").addEventListener("click", openAdminModal);
+document.getElementById("closeAdminBtn").addEventListener("click", () => {
+  document.getElementById("adminModal").classList.add("hidden");
+});
+document.getElementById("bulkSelectAllBtn").addEventListener("click", () => {
+  document.querySelectorAll(".bulk-plant-check").forEach(cb => cb.checked = true);
+});
+document.getElementById("bulkSelectNoneBtn").addEventListener("click", () => {
+  document.querySelectorAll(".bulk-plant-check").forEach(cb => cb.checked = false);
+});
+
+document.getElementById("applyBulkTreatBtn").addEventListener("click", async () => {
+  const selectedIds = [...document.querySelectorAll(".bulk-plant-check:checked")].map(cb => cb.value);
+  if (selectedIds.length === 0) {
+    alert("Select at least one plant first.");
+    return;
+  }
+  const name = document.getElementById("bulkTreatName").value.trim() || "Fungus gnat treatment";
+  const interval = parseInt(document.getElementById("bulkTreatInterval").value, 10) || 7;
+  const total = parseInt(document.getElementById("bulkTreatTotal").value, 10) || 2;
+  const startToday = document.getElementById("bulkStartToday").checked;
+  const nextDue = startToday ? todayStr() : addDays(todayStr(), interval);
+
+  db.plants.forEach(p => {
+    if (selectedIds.includes(p.id)) {
+      p.pest_treatment = {
+        active: true,
+        treatment_name: name,
+        interval_days: interval,
+        rounds_total: total,
+        rounds_completed: 0,
+        next_due: nextDue
+      };
+    }
+  });
+
+  document.getElementById("adminModal").classList.add("hidden");
+  await savePlants(`Applied bulk treatment "${name}" to ${selectedIds.length} plant(s)`);
+});
+
+document.getElementById("clearBulkTreatBtn").addEventListener("click", async () => {
+  const selectedIds = [...document.querySelectorAll(".bulk-plant-check:checked")].map(cb => cb.value);
+  if (selectedIds.length === 0) {
+    alert("Select at least one plant to clear.");
+    return;
+  }
+  if (!confirm(`Clear active pest treatments from ${selectedIds.length} plant(s)?`)) return;
+
+  db.plants.forEach(p => {
+    if (selectedIds.includes(p.id)) {
+      p.pest_treatment = { active: false };
+    }
+  });
+
+  document.getElementById("adminModal").classList.add("hidden");
+  await savePlants(`Cleared pest treatments from ${selectedIds.length} plant(s)`);
+});
 
 // --- Compact List Rendering ---
 function render() {
@@ -323,6 +416,7 @@ function render() {
     const fertDue = p.fertilizer?.active && (p.fertilizer.year_round || inSeason) && p.fertilizer.next_due <= today;
     const pestDue = p.pest_treatment?.active && p.pest_treatment.next_due <= today;
     const galleryCount = (p.gallery || []).length;
+    const potText = p.pot_size ? POT_LABELS[p.pot_size] : "";
 
     return `
       <article class="card">
@@ -332,6 +426,8 @@ function render() {
             <div class="plant-title">${p.name}</div>
             <div class="sub-tags">
               <span class="room-tag">📍 ${p.location}</span>
+              ${p.keep_damp ? `<span class="mini-pill damp-pill">💦 Keep damp</span>` : ""}
+              ${potText ? `<span class="mini-pill">🪴 ${potText}</span>` : ""}
               ${fertDue ? `<span class="mini-pill" style="background:#eafaf1;color:#1e8449;">🧪 Feed due</span>` : ""}
               ${pestDue ? `<span class="mini-pill" style="background:#f5eef8;color:#7d3c98;">🪲 Pest due</span>` : ""}
               ${galleryCount > 0 ? `<span class="mini-pill">📸 ${galleryCount}</span>` : ""}
@@ -342,7 +438,7 @@ function render() {
 
         <div class="compact-actions">
           <button class="primary-btn" onclick="markWatered('${p.id}')">💧 Watered</button>
-          ${delta <= 0 ? `<button class="secondary-btn" onclick="snoozeDamp('${p.id}')">Damp +2d</button>` : ""}
+          ${delta <= 0 ? `<button class="secondary-btn" onclick="snoozeDamp('${p.id}')">${p.keep_damp ? "Check +1d" : "Damp +2d"}</button>` : ""}
           <button class="secondary-btn" onclick="openEditModal('${p.id}')">Edit</button>
         </div>
       </article>
@@ -359,6 +455,7 @@ function openDetailModal(id) {
   const today = todayStr();
   const inSeason = isGrowingSeason(today);
   const delta = diffDays(today, p.next_water_due);
+  const potSize = p.pot_size || "medium";
 
   document.getElementById("detailName").textContent = p.name;
   document.getElementById("detailRoom").textContent = `📍 ${p.location}`;
@@ -379,13 +476,13 @@ function openDetailModal(id) {
     : `Due in ${delta} day(s) (${p.next_water_due})`;
 
   document.getElementById("detailInfo").innerHTML = `
-    <div><strong>💧 Watering:</strong> ${statusText} • Every ${effectiveInterval(p.watering_interval_days)}d (Last: ${p.last_watered})</div>
+    <div><strong>💧 Watering:</strong> ${statusText} • Adjusted every ${effectiveInterval(p.watering_interval_days, potSize)}d (Base: ${p.watering_interval_days}d, Last: ${p.last_watered})</div>
+    <div><strong>🪴 Pot Size:</strong> ${POT_LABELS[potSize] || "Medium"}${p.keep_damp ? " • <strong>💦 Keep soil damp!</strong>" : ""}</div>
     <div><strong>☀️ Light:</strong> ${p.light || "Not set"}</div>
     ${p.care_info ? `<div><strong>🌱 Care:</strong> ${p.care_info}</div>` : ""}
     ${p.notes ? `<div><strong>📝 Notes:</strong> ${p.notes}</div>` : ""}
   `;
 
-  // Banners (Fertilizer & Pest)
   let bannersHtml = "";
   if (p.fertilizer && p.fertilizer.active) {
     const f = p.fertilizer;
@@ -417,7 +514,6 @@ function openDetailModal(id) {
   }
   document.getElementById("detailBanners").innerHTML = bannersHtml;
 
-  // Growth Gallery
   const gallery = p.gallery || [];
   const strip = document.getElementById("galleryStrip");
   if (gallery.length === 0) {
@@ -491,6 +587,8 @@ function openAddModal() {
   document.getElementById("modalTitle").textContent = "Add New Plant";
   document.getElementById("plantForm").reset();
   document.getElementById("plantId").value = "";
+  document.getElementById("plantPotSize").value = "medium";
+  document.getElementById("plantKeepDamp").checked = false;
   document.getElementById("plantLastWatered").value = todayStr();
   document.getElementById("fertLastFed").value = todayStr();
   document.getElementById("fertYearRound").checked = false;
@@ -510,6 +608,8 @@ function openEditModal(id) {
   document.getElementById("plantName").value = p.name;
   document.getElementById("plantLocation").value = p.location;
   document.getElementById("plantInterval").value = p.watering_interval_days;
+  document.getElementById("plantPotSize").value = p.pot_size || "medium";
+  document.getElementById("plantKeepDamp").checked = !!p.keep_damp;
   document.getElementById("plantLight").value = p.light || "";
   document.getElementById("plantLastWatered").value = p.last_watered;
   document.getElementById("plantCare").value = p.care_info || "";
@@ -528,8 +628,8 @@ function openEditModal(id) {
   document.getElementById("pestFields").classList.toggle("hidden", !hasPest);
   if (p.pest_treatment) {
     document.getElementById("pestName").value = p.pest_treatment.treatment_name || "";
-    document.getElementById("pestInterval").value = p.pest_treatment.interval_days || 5;
-    document.getElementById("pestTotal").value = p.pest_treatment.rounds_total || 3;
+    document.getElementById("pestInterval").value = p.pest_treatment.interval_days || 7;
+    document.getElementById("pestTotal").value = p.pest_treatment.rounds_total || 2;
     document.getElementById("pestCompleted").value = p.pest_treatment.rounds_completed || 0;
   }
 
@@ -548,6 +648,8 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
     const existingPlant = db.plants.find(x => x.id === existingId);
     const plantId = existingId || "plant-" + Date.now();
     const interval = parseInt(document.getElementById("plantInterval").value, 10);
+    const potSize = document.getElementById("plantPotSize").value || "medium";
+    const keepDamp = document.getElementById("plantKeepDamp").checked;
     const lastWatered = document.getElementById("plantLastWatered").value;
 
     let coverPhoto = existingPlant?.cover_photo || "";
@@ -580,13 +682,13 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
     const pestActive = document.getElementById("pestActive").checked;
     let pestObj = { active: false };
     if (pestActive) {
-      const pInterval = parseInt(document.getElementById("pestInterval").value, 10) || 5;
+      const pInterval = parseInt(document.getElementById("pestInterval").value, 10) || 7;
       const existingNextDue = existingPlant?.pest_treatment?.active ? existingPlant.pest_treatment.next_due : null;
       pestObj = {
         active: true,
         treatment_name: document.getElementById("pestName").value.trim() || "Pest treatment",
         interval_days: pInterval,
-        rounds_total: parseInt(document.getElementById("pestTotal").value, 10) || 3,
+        rounds_total: parseInt(document.getElementById("pestTotal").value, 10) || 2,
         rounds_completed: parseInt(document.getElementById("pestCompleted").value, 10) || 0,
         next_due: existingNextDue || addDays(todayStr(), pInterval)
       };
@@ -598,8 +700,10 @@ document.getElementById("plantForm").addEventListener("submit", async (e) => {
       location: document.getElementById("plantLocation").value.trim(),
       light: document.getElementById("plantLight").value.trim(),
       watering_interval_days: interval,
+      pot_size: potSize,
+      keep_damp: keepDamp,
       last_watered: lastWatered,
-      next_water_due: addDays(lastWatered, effectiveInterval(interval)),
+      next_water_due: addDays(lastWatered, effectiveInterval(interval, potSize)),
       care_info: document.getElementById("plantCare").value.trim(),
       notes: document.getElementById("plantNotes").value.trim(),
       cover_photo: coverPhoto,

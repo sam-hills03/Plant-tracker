@@ -409,3 +409,41 @@ input[type="text"], input[type="password"], input[type="number"], input[type="da
 .btn-row { display: flex; gap: 8px; margin-top: 8px; }
 .hidden { display: none !important; }
 .empty-state { text-align: center; color: var(--muted); padding: 36px 16px; font-size: 0.92rem; }
+.bulk-list {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: #fafafa;
+}
+.bulk-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #ecefec;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin: 0;
+}
+.bulk-item:last-child { border-bottom: none; }
+.bulk-item span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  background: #fff;
+}
+.damp-pill {
+  background: #e8f4fc;
+  color: #1f618d;
+}

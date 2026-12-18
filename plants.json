@@ -2,7 +2,7 @@
   "settings": {
     "winter_mode": true,
     "winter_multiplier": 1.4,
-    "global_keep_damp": true
+    "global_keep_damp": false
   },
   "subscriptions": [],
   "plants": [
@@ -49,7 +49,7 @@
       "light": "Bright indirect light",
       "watering_interval_days": 3,
       "last_watered": "2026-12-13",
-      "next_water_due": "2026-12-19",
+      "next_water_due": "2026-12-17",
       "care_info": "High humidity ideally\nChunky mix\nMay drop leaves in winter",
       "notes": "",
       "cover_photo": "photos/plant-1796817833304-1796821802829.jpg",

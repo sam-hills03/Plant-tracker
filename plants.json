@@ -33,7 +33,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -58,7 +64,13 @@
         "active": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -88,7 +100,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -118,7 +136,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -148,7 +172,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -183,7 +213,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -213,7 +249,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -243,7 +285,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -273,7 +321,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -303,7 +357,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -333,7 +393,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -363,7 +429,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -393,7 +465,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -423,7 +501,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -453,7 +537,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -483,7 +573,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -513,7 +609,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -543,7 +645,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -573,7 +681,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -603,7 +717,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -633,7 +753,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -663,7 +789,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -693,7 +825,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -723,7 +861,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -753,7 +897,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -783,7 +933,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     },
     {
@@ -813,7 +969,13 @@
         "year_round": false
       },
       "pest_treatment": {
-        "active": false
+        "active": true,
+        "one_off": true,
+        "treatment_name": "Nematodes",
+        "interval_days": 0,
+        "rounds_total": 1,
+        "rounds_completed": 0,
+        "next_due": "2026-12-18"
       }
     }
   ]

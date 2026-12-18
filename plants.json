@@ -1,7 +1,8 @@
 {
   "settings": {
     "winter_mode": true,
-    "winter_multiplier": 1.4
+    "winter_multiplier": 1.4,
+    "global_keep_damp": true
   },
   "subscriptions": [],
   "plants": [

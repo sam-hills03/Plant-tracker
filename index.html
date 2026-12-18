@@ -15,8 +15,7 @@
       <p id="statusText" class="subtitle">Loading plants...</p>
     </div>
     <div class="header-actions">
-      <button id="winterToggleBtn" class="pill-btn" title="Toggle Winter Watering Stretch">❄️ Winter: OFF</button>
-      <button id="adminBtn" class="icon-btn" title="Bulk Treatments Admin Panel">🛠️</button>
+      <button id="adminBtn" class="icon-btn" title="Admin Panel & Global Settings">🛠️</button>
       <button id="settingsBtn" class="icon-btn" title="GitHub Setup">⚙️</button>
     </div>
   </header>
@@ -61,19 +60,35 @@
   <!-- Floating Add Button -->
   <button id="addPlantFab" class="fab">+ Add Plant</button>
 
-  <!-- Bulk Treatments Admin Panel Modal -->
+  <!-- Admin Panel & Global Settings Modal -->
   <div id="adminModal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
-        <h2>🛠️ Bulk Treatment Admin</h2>
+        <h2>🛠️ Admin Panel</h2>
         <button id="closeAdminBtn" class="icon-btn">✕</button>
       </div>
-      <p class="small">Put multiple plants (or your whole collection) onto a treatment cycle in one go.</p>
+
+      <fieldset class="pest-box" style="margin-bottom:14px;">
+        <legend>Global Care Settings</legend>
+        <label class="inline-check" style="margin-bottom:10px;">
+          <input type="checkbox" id="globalWinterToggle" /> ❄️ Winter Mode (stretch watering intervals)
+        </label>
+        <label class="inline-check" style="margin-bottom:2px;">
+          <input type="checkbox" id="globalDampToggle" /> 💦 Keep ALL plants damp (e.g. during nematode treatment)
+        </label>
+        <p class="small" style="margin-top:6px; margin-bottom:0;">Individual plant settings stay saved and return when turned off.</p>
+      </fieldset>
+
+      <h3 style="font-size:0.95rem; margin-bottom:4px;">Bulk Pest Treatments</h3>
+      <p class="small">Put multiple plants (or your whole collection) onto a one-off or repeating treatment in one go.</p>
 
       <label>Treatment Name
         <input type="text" id="bulkTreatName" placeholder="e.g. Nematodes (Steinernema)" />
       </label>
-      <div class="grid-2">
+      <label class="inline-check" style="margin-bottom:10px;">
+        <input type="checkbox" id="bulkOneOff" /> One-off treatment (do not repeat)
+      </label>
+      <div id="bulkRepeatFields" class="grid-2">
         <label>Repeat Every (Days)
           <input type="number" id="bulkTreatInterval" min="1" max="30" value="7" />
         </label>
@@ -219,24 +234,29 @@
         <fieldset class="pest-box">
           <legend>
             <label class="inline-check">
-              <input type="checkbox" id="pestActive" /> Active Pest Treatment Cycle
+              <input type="checkbox" id="pestActive" /> Active Pest Treatment
             </label>
           </legend>
           <div id="pestFields" class="hidden">
             <label>Treatment Name
               <input type="text" id="pestName" placeholder="e.g. Nematodes / Neem oil" />
             </label>
-            <div class="grid-2">
-              <label>Repeat Every (Days)
-                <input type="number" id="pestInterval" min="1" max="30" value="7" />
-              </label>
-              <label>Total Rounds
-                <input type="number" id="pestTotal" min="1" max="12" value="2" />
+            <label class="inline-check" style="margin-bottom:8px;">
+              <input type="checkbox" id="pestOneOff" /> One-off treatment (do not repeat)
+            </label>
+            <div id="pestRepeatFields">
+              <div class="grid-2">
+                <label>Repeat Every (Days)
+                  <input type="number" id="pestInterval" min="1" max="30" value="7" />
+                </label>
+                <label>Total Rounds
+                  <input type="number" id="pestTotal" min="1" max="12" value="2" />
+                </label>
+              </div>
+              <label>Rounds Completed So Far
+                <input type="number" id="pestCompleted" min="0" max="12" value="0" />
               </label>
             </div>
-            <label>Rounds Completed So Far
-              <input type="number" id="pestCompleted" min="0" max="12" value="0" />
-            </label>
           </div>
         </fieldset>
 

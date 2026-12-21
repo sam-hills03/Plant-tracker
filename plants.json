@@ -4,7 +4,16 @@
     "winter_multiplier": 1.4,
     "global_keep_damp": true
   },
-  "subscriptions": [],
+  "subscriptions": [
+    {
+      "endpoint": "https://fcm.googleapis.com/fcm/send/foZ2XNrKZWM:APA91bF2-n31oUai1RIKYqFs9_WiKbVue48zq-FkUs_Y_yxrpASQn7Wa3jNAOVLPfuclvEBNSEQ6hfsPOCpcPuTif19fAtSV0ozJLcyLiI7Wx7m6Ky61K0yVMEhoxiHklFaG_jnAoZH7",
+      "expirationTime": null,
+      "keys": {
+        "p256dh": "BLeyRHas-KDG3PpDVqCzQvySXRl4r2WIKdzNxUZu6o5KbRIUVIwI4OkH9yT_aQXvziLAddlemFaN8WOTFe5IK5k",
+        "auth": "2GPx2gaoSzuRPk6bx4VvxA"
+      }
+    }
+  ],
   "plants": [
     {
       "id": "plant-1796817057831",
